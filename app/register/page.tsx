@@ -12,11 +12,15 @@ import {
   EyeOff,
   ArrowRight,
   ArrowLeft,
-  Globe,
   CheckCircle2,
   ShieldCheck,
   XCircle,
+  AlertCircle,
 } from "lucide-react";
+
+import { useLanguage } from "@/lib/language";
+import LanguageSwitcher from "@/components/language-switcher";
+import { isValidEmail, normalizeEmail } from "@/lib/validation";
 
 const translations = {
   en: {
@@ -52,13 +56,18 @@ const translations = {
     feature4: "No credit card required",
     privacy: "Designed with privacy in mind",
     invalidName: "Please enter your full name.",
+    requiredEmail: "Please enter your email address.",
+    invalidEmail: "Please enter a valid email address.",
     shortPassword: "Password must contain at least 8 characters.",
     mismatch: "Passwords do not match.",
     agreeError: "Please accept the terms to continue.",
-    notice: "Form validation successful. Registration is not connected yet.",
-    termsNotice: "Draft agreement only. Legal documents will be available before launch.",
+    notice:
+      "Form validation successful. Registration is not connected yet.",
+    termsNotice:
+      "Draft agreement only. Legal documents will be available before launch.",
     show: "Show password",
     hide: "Hide password",
+    copyright: "All rights reserved.",
   },
 
   zh: {
@@ -88,19 +97,23 @@ const translations = {
     headline: "开启更轻松的财务管理之旅。",
     description:
       "用更简单的方式管理个人、家庭及公司的财务。",
-    feature1: "个人记账永久免费",
+    feature1: "个人记账免费使用",
     feature2: "与团队共享账本",
     feature3: "轻松整理财务记录",
     feature4: "无需信用卡",
     privacy: "重视您的财务隐私",
     invalidName: "请输入您的姓名。",
+    requiredEmail: "请输入您的电子邮箱。",
+    invalidEmail: "请输入有效的电子邮箱地址。",
     shortPassword: "密码必须至少包含8个字符。",
     mismatch: "两次输入的密码不一致。",
     agreeError: "请先同意服务条款。",
     notice: "表单验证成功，注册系统尚未连接。",
-    termsNotice: "目前仅为测试条款，正式法律文件将在上线前提供。",
+    termsNotice:
+      "目前仅为测试条款，正式法律文件将在上线前提供。",
     show: "显示密码",
     hide: "隐藏密码",
+    copyright: "版权所有。",
   },
 
   ms: {
@@ -136,32 +149,57 @@ const translations = {
     feature4: "Kad kredit tidak diperlukan",
     privacy: "Direka dengan mengutamakan privasi",
     invalidName: "Sila masukkan nama penuh anda.",
-    shortPassword: "Kata laluan mesti mempunyai sekurang-kurangnya 8 aksara.",
+    requiredEmail: "Sila masukkan alamat e-mel anda.",
+    invalidEmail: "Sila masukkan alamat e-mel yang sah.",
+    shortPassword:
+      "Kata laluan mesti mempunyai sekurang-kurangnya 8 aksara.",
     mismatch: "Kata laluan tidak sepadan.",
     agreeError: "Sila bersetuju dengan terma untuk meneruskan.",
-    notice: "Pengesahan borang berjaya. Sistem pendaftaran belum disambungkan.",
-    termsNotice: "Terma percubaan sahaja. Dokumen rasmi akan disediakan sebelum pelancaran.",
+    notice:
+      "Pengesahan borang berjaya. Sistem pendaftaran belum disambungkan.",
+    termsNotice:
+      "Terma percubaan sahaja. Dokumen rasmi akan disediakan sebelum pelancaran.",
     show: "Tunjukkan kata laluan",
     hide: "Sembunyikan kata laluan",
+    copyright: "Hak cipta terpelihara.",
   },
 };
 
-type Language = keyof typeof translations;
+type MessageKey =
+  | "invalidName"
+  | "shortPassword"
+  | "mismatch"
+  | "agreeError"
+  | "notice";
+
+type EmailError =
+  | "requiredEmail"
+  | "invalidEmail";
 
 export default function RegisterPage() {
-  const [language, setLanguage] = useState<Language>("en");
+  const { language } = useLanguage();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
+
   const [agreed, setAgreed] = useState(false);
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+
+  const [message, setMessage] =
+    useState<MessageKey | null>(null);
+
+  const [emailError, setEmailError] =
+    useState<EmailError | null>(null);
 
   const t = translations[language];
+
+  const isError =
+    message !== null && message !== "notice";
 
   const passwordRules = [
     {
@@ -190,44 +228,57 @@ export default function RegisterPage() {
     password.length < 8 || strength <= 1
       ? t.weak
       : strength <= 3
-      ? t.medium
-      : t.strong;
+        ? t.medium
+        : t.strong;
 
   const strengthColor =
     password.length < 8 || strength <= 1
       ? "bg-red-500"
       : strength <= 3
-      ? "bg-amber-500"
-      : "bg-green-600";
+        ? "bg-amber-500"
+        : "bg-green-600";
 
   function handleRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    setMessage("");
-    setIsError(true);
+    setMessage(null);
+    setEmailError(null);
+
+    const cleanEmail = normalizeEmail(email);
 
     if (!name.trim()) {
-      setMessage(t.invalidName);
+      setMessage("invalidName");
+      return;
+    }
+
+    if (!cleanEmail) {
+      setEmailError("requiredEmail");
+      return;
+    }
+
+    if (!isValidEmail(cleanEmail)) {
+      setEmailError("invalidEmail");
       return;
     }
 
     if (password.length < 8) {
-      setMessage(t.shortPassword);
+      setMessage("shortPassword");
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage(t.mismatch);
+      setMessage("mismatch");
       return;
     }
 
     if (!agreed) {
-      setMessage(t.agreeError);
+      setMessage("agreeError");
       return;
     }
 
-    setIsError(false);
-    setMessage(t.notice);
+    setName(name.trim());
+    setEmail(cleanEmail);
+    setMessage("notice");
   }
 
   const inputClass =
@@ -309,35 +360,17 @@ export default function RegisterPage() {
         <section className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16">
 
           {/* Navigation */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
 
             <Link
               href="/"
               className="flex items-center gap-2 text-sm font-medium text-[#68786F] hover:text-[#174D3B]"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={18} className="shrink-0" />
               {t.back}
             </Link>
 
-            <div className="flex items-center gap-2 rounded-xl border border-[#DDE5DB] bg-white px-3 py-2">
-
-              <Globe size={17} />
-
-              <select
-                aria-label="Language"
-                value={language}
-                onChange={(e) => {
-                  setLanguage(e.target.value as Language);
-                  setMessage("");
-                }}
-                className="cursor-pointer bg-transparent text-sm font-medium outline-none"
-              >
-                <option value="en">English</option>
-                <option value="zh">中文</option>
-                <option value="ms">Melayu</option>
-              </select>
-
-            </div>
+            <LanguageSwitcher />
 
           </div>
 
@@ -360,6 +393,7 @@ export default function RegisterPage() {
 
               <form
                 onSubmit={handleRegister}
+                noValidate
                 className="mt-8 space-y-5"
               >
 
@@ -375,14 +409,20 @@ export default function RegisterPage() {
 
                   <div className="relative">
 
-                    <UserRound size={20} className={iconClass} />
+                    <UserRound
+                      size={20}
+                      className={iconClass}
+                    />
 
                     <input
                       id="name"
                       type="text"
                       autoComplete="name"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        setMessage(null);
+                      }}
                       placeholder={t.namePlaceholder}
                       required
                       maxLength={100}
@@ -405,20 +445,58 @@ export default function RegisterPage() {
 
                   <div className="relative">
 
-                    <Mail size={20} className={iconClass} />
+                    <Mail
+                      size={20}
+                      className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+                        emailError
+                          ? "text-red-500"
+                          : "text-[#819187]"
+                      }`}
+                    />
 
                     <input
                       id="email"
                       type="email"
                       autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setEmailError(null);
+                        setMessage(null);
+                      }}
                       placeholder={t.emailPlaceholder}
                       required
-                      className={inputClass}
+                      maxLength={254}
+                      aria-invalid={emailError !== null}
+                      aria-describedby={
+                        emailError ? "email-error" : undefined
+                      }
+                      className={`h-14 w-full rounded-xl border bg-white pl-12 pr-4 text-sm outline-none transition focus:ring-2 ${
+                        emailError
+                          ? "border-red-400 focus:border-red-500 focus:ring-red-500/15"
+                          : "border-[#DDE5DB] focus:border-[#51856A] focus:ring-[#51856A]/15"
+                      }`}
                     />
 
                   </div>
+
+                  {/* Email Error */}
+                  {emailError && (
+                    <div
+                      id="email-error"
+                      role="alert"
+                      className="mt-2 flex items-start gap-2 text-xs text-red-600"
+                    >
+                      <AlertCircle
+                        size={16}
+                        className="shrink-0"
+                      />
+
+                      <span>{t[emailError]}</span>
+                    </div>
+                  )}
 
                 </div>
 
@@ -444,7 +522,10 @@ export default function RegisterPage() {
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setMessage(null);
+                      }}
                       placeholder={t.passwordPlaceholder}
                       required
                       className={`${inputClass} pr-12`}
@@ -511,12 +592,12 @@ export default function RegisterPage() {
                             {rule.passed ? (
                               <CheckCircle2
                                 size={15}
-                                className="text-green-600"
+                                className="shrink-0 text-green-600"
                               />
                             ) : (
                               <XCircle
                                 size={15}
-                                className="text-[#A0ADA3]"
+                                className="shrink-0 text-[#A0ADA3]"
                               />
                             )}
 
@@ -565,9 +646,10 @@ export default function RegisterPage() {
                       }
                       autoComplete="new-password"
                       value={confirmPassword}
-                      onChange={(e) =>
-                        setConfirmPassword(e.target.value)
-                      }
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setMessage(null);
+                      }}
                       placeholder={t.confirmPlaceholder}
                       required
                       className={`${inputClass} pr-12`}
@@ -610,7 +692,10 @@ export default function RegisterPage() {
                     <input
                       type="checkbox"
                       checked={agreed}
-                      onChange={(e) => setAgreed(e.target.checked)}
+                      onChange={(e) => {
+                        setAgreed(e.target.checked);
+                        setMessage(null);
+                      }}
                       className="mt-1 h-4 w-4 shrink-0 accent-[#174D3B]"
                     />
 
@@ -637,14 +722,14 @@ export default function RegisterPage() {
                 {message && (
 
                   <div
-                    role="status"
+                    role={isError ? "alert" : "status"}
                     className={`rounded-xl border p-4 text-center text-sm ${
                       isError
                         ? "border-red-200 bg-red-50 text-red-700"
                         : "border-green-200 bg-green-50 text-green-800"
                     }`}
                   >
-                    {message}
+                    {t[message]}
                   </div>
 
                 )}
@@ -671,7 +756,7 @@ export default function RegisterPage() {
 
           {/* Footer */}
           <footer className="pb-3 text-center text-xs text-[#87948B]">
-            © 2026 Daily Account. All rights reserved.
+            © 2026 Daily Account. {t.copyright}
           </footer>
 
         </section>

@@ -9,10 +9,14 @@ import {
   KeyRound,
   ArrowLeft,
   ArrowRight,
-  Globe,
   ShieldCheck,
   Info,
+  AlertCircle,
 } from "lucide-react";
+
+import { useLanguage } from "@/lib/language";
+import LanguageSwitcher from "@/components/language-switcher";
+import { isValidEmail, normalizeEmail } from "@/lib/validation";
 
 const translations = {
   en: {
@@ -30,6 +34,9 @@ const translations = {
       "Email validation successful. Password reset is not connected yet.",
     development:
       "Currently in development. No email will be sent.",
+    copyright: "All rights reserved.",
+    requiredEmail: "Please enter your email address.",
+    invalidEmail: "Please enter a valid email address.",
   },
 
   zh: {
@@ -47,6 +54,9 @@ const translations = {
       "邮箱格式验证成功，密码重设系统尚未连接。",
     development:
       "目前处于开发阶段，不会真正发送邮件。",
+    copyright: "版权所有。",
+    requiredEmail: "请输入您的电子邮箱。",
+    invalidEmail: "请输入有效的电子邮箱地址。",
   },
 
   ms: {
@@ -61,23 +71,45 @@ const translations = {
     login: "Log Masuk",
     privacy: "Keselamatan akaun anda penting.",
     notice:
-      "Pengesahan e-mel berjaya. Sistem tetapan semula kata laluan belum disambungkan.",
+      "Pengesahan format e-mel berjaya. Sistem tetapan semula kata laluan belum disambungkan.",
     development:
       "Dalam pembangunan. Tiada e-mel akan dihantar.",
+    copyright: "Hak cipta terpelihara.",
+    requiredEmail: "Sila masukkan alamat e-mel anda.",
+    invalidEmail: "Sila masukkan alamat e-mel yang sah.",
   },
 };
 
-type Language = keyof typeof translations;
+type EmailError = "requiredEmail" | "invalidEmail";
 
 export default function ForgotPasswordPage() {
-  const [language, setLanguage] = useState<Language>("en");
+  const { language } = useLanguage();
+
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<EmailError | null>(null);
 
   const t = translations[language];
 
   function handleReset(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    setSubmitted(false);
+    setError(null);
+
+    const cleanEmail = normalizeEmail(email);
+
+    if (!cleanEmail) {
+      setError("requiredEmail");
+      return;
+    }
+
+    if (!isValidEmail(cleanEmail)) {
+      setError("invalidEmail");
+      return;
+    }
+
+    setEmail(cleanEmail);
     setSubmitted(true);
   }
 
@@ -87,14 +119,14 @@ export default function ForgotPasswordPage() {
       {/* Header */}
       <header className="border-b border-[#E4E9E1]">
 
-        <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 lg:px-10">
+        <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 lg:px-10">
 
           <Link
             href="/"
-            className="flex items-center gap-3"
+            className="flex items-center gap-2 sm:gap-3"
           >
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#174D3B] text-white">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#174D3B] text-white">
               <Wallet size={25} />
             </div>
 
@@ -104,25 +136,7 @@ export default function ForgotPasswordPage() {
 
           </Link>
 
-          {/* Language Selector */}
-          <div className="flex items-center gap-2 rounded-xl border border-[#DDE5DB] bg-white px-3 py-2">
-
-            <Globe size={17} />
-
-            <select
-              aria-label="Language"
-              value={language}
-              onChange={(e) =>
-                setLanguage(e.target.value as Language)
-              }
-              className="cursor-pointer bg-transparent text-sm font-medium outline-none"
-            >
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-              <option value="ms">Melayu</option>
-            </select>
-
-          </div>
+          <LanguageSwitcher />
 
         </nav>
 
@@ -140,7 +154,7 @@ export default function ForgotPasswordPage() {
               href="/login"
               className="inline-flex items-center gap-2 text-sm font-medium text-[#68786F] transition hover:text-[#174D3B]"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={18} className="shrink-0" />
               {t.back}
             </Link>
 
@@ -164,6 +178,7 @@ export default function ForgotPasswordPage() {
             {/* Reset Form */}
             <form
               onSubmit={handleReset}
+              noValidate
               className="mt-8 space-y-5"
             >
 
@@ -180,24 +195,54 @@ export default function ForgotPasswordPage() {
 
                   <Mail
                     size={20}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#819187]"
+                    className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+                      error ? "text-red-500" : "text-[#819187]"
+                    }`}
                   />
 
                   <input
                     id="email"
                     type="email"
                     autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       setSubmitted(false);
+                      setError(null);
                     }}
                     placeholder={t.placeholder}
                     required
-                    className="h-14 w-full rounded-xl border border-[#DDE5DB] bg-white pl-12 pr-4 text-sm outline-none transition focus:border-[#51856A] focus:ring-2 focus:ring-[#51856A]/15"
+                    maxLength={254}
+                    aria-invalid={error !== null}
+                    aria-describedby={
+                      error ? "email-error" : undefined
+                    }
+                    className={`h-14 w-full rounded-xl border bg-white pl-12 pr-4 text-sm outline-none transition focus:ring-2 ${
+                      error
+                        ? "border-red-400 focus:border-red-500 focus:ring-red-500/15"
+                        : "border-[#DDE5DB] focus:border-[#51856A] focus:ring-[#51856A]/15"
+                    }`}
                   />
 
                 </div>
+
+                {/* Email Error */}
+                {error && (
+                  <div
+                    id="email-error"
+                    role="alert"
+                    className="mt-2 flex items-start gap-2 text-xs text-red-600"
+                  >
+                    <AlertCircle
+                      size={16}
+                      className="shrink-0"
+                    />
+
+                    <span>{t[error]}</span>
+                  </div>
+                )}
 
               </div>
 
@@ -247,7 +292,7 @@ export default function ForgotPasswordPage() {
           {/* Security Notice */}
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#68786F]">
 
-            <ShieldCheck size={17} />
+            <ShieldCheck size={17} className="shrink-0" />
             {t.privacy}
 
           </div>
@@ -262,7 +307,7 @@ export default function ForgotPasswordPage() {
 
       {/* Footer */}
       <footer className="px-5 py-6 text-center text-xs text-[#87948B]">
-        © 2026 Daily Account. All rights reserved.
+        © 2026 Daily Account. {t.copyright}
       </footer>
 
     </main>
