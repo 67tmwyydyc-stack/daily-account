@@ -1,0 +1,683 @@
+
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import {
+  Wallet,
+  UserRound,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ArrowLeft,
+  Globe,
+  CheckCircle2,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+
+const translations = {
+  en: {
+    back: "Back to home",
+    title: "Create your account",
+    subtitle: "Start managing your daily finances for free.",
+    name: "Full name",
+    namePlaceholder: "Enter your full name",
+    email: "Email address",
+    emailPlaceholder: "Enter your email",
+    password: "Password",
+    passwordPlaceholder: "Create a password",
+    confirm: "Confirm password",
+    confirmPlaceholder: "Enter your password again",
+    strength: "Password strength",
+    weak: "Weak",
+    medium: "Medium",
+    strong: "Strong",
+    rule1: "At least 8 characters",
+    rule2: "Contains uppercase and lowercase letters",
+    rule3: "Contains a number",
+    rule4: "Contains a special character",
+    agree: "I agree to the Terms of Service and Privacy Policy.",
+    register: "Create Account",
+    haveAccount: "Already have an account?",
+    login: "Sign In",
+    headline: "Start your journey to better finances.",
+    description:
+      "A simpler way to manage your money, your family and your business.",
+    feature1: "Free personal accounting",
+    feature2: "Share account books with your team",
+    feature3: "Keep your financial records organized",
+    feature4: "No credit card required",
+    privacy: "Designed with privacy in mind",
+    invalidName: "Please enter your full name.",
+    shortPassword: "Password must contain at least 8 characters.",
+    mismatch: "Passwords do not match.",
+    agreeError: "Please accept the terms to continue.",
+    notice: "Form validation successful. Registration is not connected yet.",
+    termsNotice: "Draft agreement only. Legal documents will be available before launch.",
+    show: "Show password",
+    hide: "Hide password",
+  },
+
+  zh: {
+    back: "返回首页",
+    title: "创建您的账号",
+    subtitle: "免费开始管理您的每日财务。",
+    name: "姓名",
+    namePlaceholder: "请输入您的姓名",
+    email: "电子邮箱",
+    emailPlaceholder: "请输入电子邮箱",
+    password: "密码",
+    passwordPlaceholder: "请设置密码",
+    confirm: "确认密码",
+    confirmPlaceholder: "请再次输入密码",
+    strength: "密码强度",
+    weak: "弱",
+    medium: "中等",
+    strong: "强",
+    rule1: "至少8个字符",
+    rule2: "包含大写及小写英文字母",
+    rule3: "包含数字",
+    rule4: "包含特殊符号",
+    agree: "我同意服务条款及隐私政策。",
+    register: "创建账号",
+    haveAccount: "已经拥有账号？",
+    login: "立即登录",
+    headline: "开启更轻松的财务管理之旅。",
+    description:
+      "用更简单的方式管理个人、家庭及公司的财务。",
+    feature1: "个人记账永久免费",
+    feature2: "与团队共享账本",
+    feature3: "轻松整理财务记录",
+    feature4: "无需信用卡",
+    privacy: "重视您的财务隐私",
+    invalidName: "请输入您的姓名。",
+    shortPassword: "密码必须至少包含8个字符。",
+    mismatch: "两次输入的密码不一致。",
+    agreeError: "请先同意服务条款。",
+    notice: "表单验证成功，注册系统尚未连接。",
+    termsNotice: "目前仅为测试条款，正式法律文件将在上线前提供。",
+    show: "显示密码",
+    hide: "隐藏密码",
+  },
+
+  ms: {
+    back: "Kembali ke laman utama",
+    title: "Cipta akaun anda",
+    subtitle: "Mula mengurus kewangan harian secara percuma.",
+    name: "Nama penuh",
+    namePlaceholder: "Masukkan nama penuh anda",
+    email: "Alamat e-mel",
+    emailPlaceholder: "Masukkan e-mel anda",
+    password: "Kata laluan",
+    passwordPlaceholder: "Cipta kata laluan",
+    confirm: "Sahkan kata laluan",
+    confirmPlaceholder: "Masukkan semula kata laluan",
+    strength: "Kekuatan kata laluan",
+    weak: "Lemah",
+    medium: "Sederhana",
+    strong: "Kuat",
+    rule1: "Sekurang-kurangnya 8 aksara",
+    rule2: "Mengandungi huruf besar dan kecil",
+    rule3: "Mengandungi nombor",
+    rule4: "Mengandungi aksara khas",
+    agree: "Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi.",
+    register: "Daftar Akaun",
+    haveAccount: "Sudah mempunyai akaun?",
+    login: "Log Masuk",
+    headline: "Mulakan perjalanan kewangan yang lebih baik.",
+    description:
+      "Cara yang lebih mudah untuk mengurus kewangan peribadi, keluarga dan perniagaan.",
+    feature1: "Perakaunan peribadi percuma",
+    feature2: "Kongsi buku akaun dengan pasukan",
+    feature3: "Rekod kewangan yang teratur",
+    feature4: "Kad kredit tidak diperlukan",
+    privacy: "Direka dengan mengutamakan privasi",
+    invalidName: "Sila masukkan nama penuh anda.",
+    shortPassword: "Kata laluan mesti mempunyai sekurang-kurangnya 8 aksara.",
+    mismatch: "Kata laluan tidak sepadan.",
+    agreeError: "Sila bersetuju dengan terma untuk meneruskan.",
+    notice: "Pengesahan borang berjaya. Sistem pendaftaran belum disambungkan.",
+    termsNotice: "Terma percubaan sahaja. Dokumen rasmi akan disediakan sebelum pelancaran.",
+    show: "Tunjukkan kata laluan",
+    hide: "Sembunyikan kata laluan",
+  },
+};
+
+type Language = keyof typeof translations;
+
+export default function RegisterPage() {
+  const [language, setLanguage] = useState<Language>("en");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] =
+    useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+
+  const t = translations[language];
+
+  const passwordRules = [
+    {
+      label: t.rule1,
+      passed: password.length >= 8,
+    },
+    {
+      label: t.rule2,
+      passed: /[A-Z]/.test(password) && /[a-z]/.test(password),
+    },
+    {
+      label: t.rule3,
+      passed: /[0-9]/.test(password),
+    },
+    {
+      label: t.rule4,
+      passed: /[^A-Za-z0-9\s]/.test(password),
+    },
+  ];
+
+  const strength = passwordRules.filter(
+    (rule) => rule.passed
+  ).length;
+
+  const strengthLabel =
+    password.length < 8 || strength <= 1
+      ? t.weak
+      : strength <= 3
+      ? t.medium
+      : t.strong;
+
+  const strengthColor =
+    password.length < 8 || strength <= 1
+      ? "bg-red-500"
+      : strength <= 3
+      ? "bg-amber-500"
+      : "bg-green-600";
+
+  function handleRegister(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setMessage("");
+    setIsError(true);
+
+    if (!name.trim()) {
+      setMessage(t.invalidName);
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage(t.shortPassword);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage(t.mismatch);
+      return;
+    }
+
+    if (!agreed) {
+      setMessage(t.agreeError);
+      return;
+    }
+
+    setIsError(false);
+    setMessage(t.notice);
+  }
+
+  const inputClass =
+    "h-14 w-full rounded-xl border border-[#DDE5DB] bg-white pl-12 pr-4 text-sm outline-none transition focus:border-[#51856A] focus:ring-2 focus:ring-[#51856A]/15";
+
+  const iconClass =
+    "absolute left-4 top-1/2 -translate-y-1/2 text-[#819187]";
+
+  return (
+    <main className="min-h-screen bg-[#F7F8F3] text-[#173D30]">
+
+      <div className="grid min-h-screen lg:grid-cols-2">
+
+        {/* Left Brand Panel */}
+        <section className="relative hidden overflow-hidden bg-[#174D3B] p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
+
+          <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full border border-white/10" />
+
+          <div className="pointer-events-none absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-white/5" />
+
+          <Link
+            href="/"
+            className="relative z-10 flex items-center gap-3"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+              <Wallet size={27} />
+            </div>
+
+            <span className="text-2xl font-bold">
+              Daily Account
+            </span>
+          </Link>
+
+          <div className="relative z-10 max-w-xl">
+
+            <h1 className="text-5xl font-bold leading-tight tracking-tight xl:text-6xl">
+              {t.headline}
+            </h1>
+
+            <p className="mt-6 text-lg leading-relaxed text-[#C5DED0]">
+              {t.description}
+            </p>
+
+            <div className="mt-10 space-y-5">
+
+              {[
+                t.feature1,
+                t.feature2,
+                t.feature3,
+                t.feature4,
+              ].map((feature) => (
+                <div
+                  key={feature}
+                  className="flex items-center gap-3"
+                >
+                  <CheckCircle2
+                    size={22}
+                    className="shrink-0 text-[#A8D5B8]"
+                  />
+
+                  <span className="text-sm text-white/90">
+                    {feature}
+                  </span>
+                </div>
+              ))}
+
+            </div>
+
+          </div>
+
+          <div className="relative z-10 flex items-center gap-2 text-sm text-[#C5DED0]">
+            <ShieldCheck size={20} />
+            {t.privacy}
+          </div>
+
+        </section>
+
+        {/* Right Register Panel */}
+        <section className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16">
+
+          {/* Navigation */}
+          <div className="flex items-center justify-between gap-4">
+
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-sm font-medium text-[#68786F] hover:text-[#174D3B]"
+            >
+              <ArrowLeft size={18} />
+              {t.back}
+            </Link>
+
+            <div className="flex items-center gap-2 rounded-xl border border-[#DDE5DB] bg-white px-3 py-2">
+
+              <Globe size={17} />
+
+              <select
+                aria-label="Language"
+                value={language}
+                onChange={(e) => {
+                  setLanguage(e.target.value as Language);
+                  setMessage("");
+                }}
+                className="cursor-pointer bg-transparent text-sm font-medium outline-none"
+              >
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+                <option value="ms">Melayu</option>
+              </select>
+
+            </div>
+
+          </div>
+
+          {/* Register Form */}
+          <div className="flex flex-1 items-center justify-center py-10">
+
+            <div className="w-full max-w-md">
+
+              <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#174D3B] text-white">
+                <Wallet size={34} />
+              </div>
+
+              <h2 className="text-4xl font-bold tracking-tight">
+                {t.title}
+              </h2>
+
+              <p className="mt-3 text-[#68786F]">
+                {t.subtitle}
+              </p>
+
+              <form
+                onSubmit={handleRegister}
+                className="mt-8 space-y-5"
+              >
+
+                {/* Full Name */}
+                <div>
+
+                  <label
+                    htmlFor="name"
+                    className="mb-2 block text-sm font-semibold"
+                  >
+                    {t.name}
+                  </label>
+
+                  <div className="relative">
+
+                    <UserRound size={20} className={iconClass} />
+
+                    <input
+                      id="name"
+                      type="text"
+                      autoComplete="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t.namePlaceholder}
+                      required
+                      maxLength={100}
+                      className={inputClass}
+                    />
+
+                  </div>
+
+                </div>
+
+                {/* Email */}
+                <div>
+
+                  <label
+                    htmlFor="email"
+                    className="mb-2 block text-sm font-semibold"
+                  >
+                    {t.email}
+                  </label>
+
+                  <div className="relative">
+
+                    <Mail size={20} className={iconClass} />
+
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={t.emailPlaceholder}
+                      required
+                      className={inputClass}
+                    />
+
+                  </div>
+
+                </div>
+
+                {/* Password */}
+                <div>
+
+                  <label
+                    htmlFor="password"
+                    className="mb-2 block text-sm font-semibold"
+                  >
+                    {t.password}
+                  </label>
+
+                  <div className="relative">
+
+                    <LockKeyhole
+                      size={20}
+                      className={iconClass}
+                    />
+
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t.passwordPlaceholder}
+                      required
+                      className={`${inputClass} pr-12`}
+                    />
+
+                    <button
+                      type="button"
+                      aria-label={showPassword ? t.hide : t.show}
+                      aria-pressed={showPassword}
+                      onClick={() =>
+                        setShowPassword(!showPassword)
+                      }
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
+                    >
+                      {showPassword ? (
+                        <EyeOff size={20} />
+                      ) : (
+                        <Eye size={20} />
+                      )}
+                    </button>
+
+                  </div>
+
+                  {/* Password Strength */}
+                  {password.length > 0 && (
+
+                    <div className="mt-4">
+
+                      <div className="mb-2 flex justify-between text-xs">
+
+                        <span className="text-[#68786F]">
+                          {t.strength}
+                        </span>
+
+                        <span className="font-semibold">
+                          {strengthLabel}
+                        </span>
+
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-2">
+
+                        {[1, 2, 3, 4].map((level) => (
+                          <div
+                            key={level}
+                            className={`h-1.5 rounded-full ${
+                              level <= Math.max(1, strength)
+                                ? strengthColor
+                                : "bg-[#DDE5DB]"
+                            }`}
+                          />
+                        ))}
+
+                      </div>
+
+                      <div className="mt-3 space-y-2">
+
+                        {passwordRules.map((rule) => (
+                          <div
+                            key={rule.label}
+                            className="flex items-center gap-2 text-xs"
+                          >
+
+                            {rule.passed ? (
+                              <CheckCircle2
+                                size={15}
+                                className="text-green-600"
+                              />
+                            ) : (
+                              <XCircle
+                                size={15}
+                                className="text-[#A0ADA3]"
+                              />
+                            )}
+
+                            <span
+                              className={
+                                rule.passed
+                                  ? "text-green-700"
+                                  : "text-[#68786F]"
+                              }
+                            >
+                              {rule.label}
+                            </span>
+
+                          </div>
+                        ))}
+
+                      </div>
+
+                    </div>
+
+                  )}
+
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+
+                  <label
+                    htmlFor="confirmPassword"
+                    className="mb-2 block text-sm font-semibold"
+                  >
+                    {t.confirm}
+                  </label>
+
+                  <div className="relative">
+
+                    <LockKeyhole
+                      size={20}
+                      className={iconClass}
+                    />
+
+                    <input
+                      id="confirmPassword"
+                      type={
+                        showConfirmPassword ? "text" : "password"
+                      }
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) =>
+                        setConfirmPassword(e.target.value)
+                      }
+                      placeholder={t.confirmPlaceholder}
+                      required
+                      className={`${inputClass} pr-12`}
+                    />
+
+                    <button
+                      type="button"
+                      aria-label={
+                        showConfirmPassword ? t.hide : t.show
+                      }
+                      aria-pressed={showConfirmPassword}
+                      onClick={() =>
+                        setShowConfirmPassword(!showConfirmPassword)
+                      }
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={20} />
+                      ) : (
+                        <Eye size={20} />
+                      )}
+                    </button>
+
+                  </div>
+
+                  {confirmPassword.length > 0 &&
+                    password !== confirmPassword && (
+                      <p className="mt-2 text-xs text-red-600">
+                        {t.mismatch}
+                      </p>
+                    )}
+
+                </div>
+
+                {/* Terms Agreement */}
+                <div>
+
+                  <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[#68786F]">
+
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => setAgreed(e.target.checked)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-[#174D3B]"
+                    />
+
+                    <span>{t.agree}</span>
+
+                  </label>
+
+                  <p className="mt-2 pl-7 text-xs text-[#87948B]">
+                    {t.termsNotice}
+                  </p>
+
+                </div>
+
+                {/* Register Button */}
+                <button
+                  type="submit"
+                  className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#174D3B] font-semibold text-white transition hover:bg-[#21664E] active:scale-[0.99]"
+                >
+                  {t.register}
+                  <ArrowRight size={20} />
+                </button>
+
+                {/* Validation Message */}
+                {message && (
+
+                  <div
+                    role="status"
+                    className={`rounded-xl border p-4 text-center text-sm ${
+                      isError
+                        ? "border-red-200 bg-red-50 text-red-700"
+                        : "border-green-200 bg-green-50 text-green-800"
+                    }`}
+                  >
+                    {message}
+                  </div>
+
+                )}
+
+              </form>
+
+              {/* Login Link */}
+              <div className="mt-7 border-t border-[#DDE5DB] pt-6 text-center text-sm text-[#68786F]">
+
+                {t.haveAccount}{" "}
+
+                <Link
+                  href="/login"
+                  className="font-bold text-[#174D3B] hover:underline"
+                >
+                  {t.login}
+                </Link>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* Footer */}
+          <footer className="pb-3 text-center text-xs text-[#87948B]">
+            © 2026 Daily Account. All rights reserved.
+          </footer>
+
+        </section>
+
+      </div>
+
+    </main>
+  );
+}
