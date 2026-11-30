@@ -1,12 +1,14 @@
 
 # Daily Account - Development Progress
 
-Last Updated: 2026-11-30
+Last Updated: 2026-12-01
 Project Status: In Development
-Current Version: 0.2.0
-Upcoming Version: 0.2.1
+Current Version: 0.2.1
+Upcoming Version: 0.3.0
 Current Phase: Phase 2 and Phase 3
-Estimated Overall Progress: 12%
+Current Checkpoint: STEP 7.9.17
+Estimated Overall Progress: 16%
+Production Status: NOT LAUNCHED
 
 ---
 
@@ -29,6 +31,7 @@ Status: COMPLETED
 - [x] Push initial project to GitHub
 
 Progress: 13/13
+Estimated Completion: 100%
 
 ---
 
@@ -50,7 +53,7 @@ Status: IN PROGRESS
 - [x] Create password strength indicator
 - [x] Create password confirmation validation
 - [x] Create terms agreement checkbox
-- [x] Create remember me checkbox
+- [x] Create remember me checkbox interface
 - [x] Add English language to auth pages
 - [x] Add Chinese language to auth pages
 - [x] Add Malay language to auth pages
@@ -58,15 +61,15 @@ Status: IN PROGRESS
 - [x] Connect login and register pages
 - [x] Connect forgot password page
 - [x] Test responsive homepage layout
-- [x] Complete login page testing
-- [x] Complete register page testing
-- [x] Complete forgot password page testing
+- [x] Complete login page interface testing
+- [x] Complete register page interface testing
+- [x] Complete forgot password page interface testing
 - [x] Complete navigation testing
 - [x] Create global language system
-- [x] Save user language preference
+- [x] Save browser language preference
 - [x] Translate homepage
 - [ ] Create reset password page
-- [ ] Create user dashboard
+- [ ] Complete user dashboard interface
 - [ ] Create account book interface
 - [ ] Complete mobile interface testing
 
@@ -93,9 +96,28 @@ Additional Completed Tasks:
 - [x] Complete strengthened validation testing
 - [x] Complete global language integration testing
 
+New Dashboard Tasks:
+
+- [x] Create protected dashboard route
+- [x] Create dashboard foundation
+- [x] Display authenticated user information
+- [x] Display user profile information
+- [x] Display preferred language
+- [x] Display preferred currency
+- [x] Create dashboard loading interface
+- [ ] Complete dashboard visual design
+- [ ] Translate dashboard into three languages
+- [ ] Create dashboard navigation
+- [ ] Create account settings interface
+- [ ] Create logout interface
+- [ ] Create mobile dashboard navigation
+- [ ] Complete dashboard interface testing
+
 Original Checklist Progress: 29/33
-Additional Tasks: 20/20
-Combined Progress: 49/53
+Additional Language and Validation Tasks: 20/20
+New Dashboard Tasks: 7/14
+
+Estimated Completion: 85%
 
 Mobile Interface Testing: DEFERRED
 
@@ -105,26 +127,32 @@ Mobile Interface Testing: DEFERRED
 
 Status: IN PROGRESS
 
+Estimated Completion: 55%
+
+### Original Authentication Checklist
+
 - [x] Create Supabase project
 - [x] Install Supabase dependencies
 - [x] Configure environment variables
-- [ ] Connect Next.js to Supabase
-- [ ] Configure server-side authentication
-- [ ] Create user profiles table
-- [ ] Configure Row Level Security
-- [ ] Enable email registration
-- [ ] Enable email verification
-- [ ] Enable real login
+- [x] Connect Next.js to Supabase
+- [x] Configure basic server-side authentication
+- [x] Create user profiles table
+- [x] Configure profiles Row Level Security
+- [x] Enable email registration
+- [x] Enable email verification
+- [x] Enable real password login
 - [ ] Enable password reset
-- [ ] Implement session management
+- [x] Implement basic session management
 - [ ] Implement remember me behavior
 - [ ] Implement logout
-- [ ] Protect authenticated routes
-- [ ] Configure authentication rate limits
-- [ ] Test account isolation
-- [ ] Test authentication security
+- [x] Protect authenticated dashboard route
+- [ ] Configure and verify authentication rate limits
+- [x] Test profiles account isolation
+- [ ] Complete authentication security testing
 
-Database Foundation:
+Original Checklist Progress: 13/18
+
+### Database Foundation
 
 - [x] Create Supabase Free project
 - [x] Select Singapore database region
@@ -143,81 +171,349 @@ Database Foundation:
 - [x] Test local development server
 - [x] Verify proxy recognition during production build
 - [x] Complete TypeScript checks
-- [ ] Verify actual Supabase connection
-- [ ] Verify server-side authentication behavior
+- [x] Verify actual Supabase connection
+- [x] Verify basic server-side authentication behavior
 
-Original Checklist Progress: 3/18
-Database Foundation Progress: 17/19
+Database Foundation Progress: 19/19
+
+### Database Connectivity
+
+- [x] Test Supabase Auth connection
+- [x] Create temporary connection test table
+- [x] Test database read operation
+- [x] Test database write operation
+- [x] Remove temporary database test table
+- [x] Remove temporary website test API route
+
+Database Connectivity Testing: 6/6 PASSED
+
+### User Profiles
+
+- [x] Create public.profiles table
+- [x] Create user ID foreign key
+- [x] Create full name field
+- [x] Create avatar URL field
+- [x] Create preferred language field
+- [x] Create preferred currency field
+- [x] Create creation timestamp
+- [x] Create update timestamp
+- [x] Configure automatic profile creation
+- [x] Configure automatic timestamp updates
+- [x] Synchronize initial registration language
+- [x] Set default currency to MYR
+- [x] Enable profiles Row Level Security
+- [x] Restrict anonymous profile access
+- [x] Configure explicit authenticated grants
+- [x] Restrict profile updates to approved columns
+- [x] Configure own-profile SELECT policy
+- [x] Configure own-profile UPDATE policy
+- [x] Restrict unauthorized profile creation
+- [x] Restrict unauthorized profile deletion
+- [x] Verify profile creation using real test accounts
+- [ ] Verify authorized own-profile updates
+- [ ] Create profile editing interface
+- [ ] Implement cross-device language synchronization
+- [ ] Implement account deletion workflow
+
+### Real Account Registration
+
+- [x] Connect registration page to Supabase Auth
+- [x] Implement real email registration
+- [x] Implement password registration
+- [x] Save full name metadata
+- [x] Save preferred language metadata
+- [x] Implement registration loading state
+- [x] Prevent repeated form submission
+- [x] Implement registration error handling
+- [x] Implement multilingual registration messages
+- [x] Clear password fields after successful submission
+- [x] Enable email confirmation
+- [x] Enable new user registration
+- [x] Create first development test account
+- [x] Create second development test account
+- [x] Verify automatic profile creation
+- [ ] Configure production registration protection
+- [ ] Configure production email delivery
+- [ ] Finalize registration legal consent workflow
+
+### Email Verification
+
+- [x] Enable Supabase email confirmation
+- [x] Configure localhost Site URL
+- [x] Configure localhost callback redirect URL
+- [x] Create authentication callback route
+- [x] Implement authorization code exchange
+- [x] Create verification success message
+- [x] Create verification failure message
+- [x] Translate verification messages
+- [x] Receive real verification email
+- [x] Verify first test account email confirmation
+- [x] Verify second test account email confirmation
+- [ ] Complete same-browser callback session testing
+- [ ] Complete cross-device verification testing
+- [ ] Configure production callback URL
+- [ ] Configure production verification email template
+- [ ] Verify expired and reused verification links
 
 Important:
 
-Supabase integration code has been created.
-Actual database connectivity and authentication
-have not been verified yet.
+Email confirmation has been verified in Supabase.
 
-New database tables require explicit API grants
-and appropriate Row Level Security policies.
+The first verification email was opened on a mobile
+device while the application was hosted on localhost.
+
+The email was confirmed, but the mobile device could
+not connect to the computer's localhost callback.
+
+Production and cross-device callback behavior require
+additional testing before public launch.
+
+Verification messages in the login URL are informational
+and are not proof of authenticated identity.
+
+### Real Account Login
+
+- [x] Connect login page to Supabase Auth
+- [x] Implement signInWithPassword
+- [x] Implement required email validation
+- [x] Implement required password validation
+- [x] Implement login loading state
+- [x] Prevent repeated login submission
+- [x] Implement invalid credentials handling
+- [x] Implement unconfirmed email error handling
+- [x] Implement rate limit error handling
+- [x] Implement multilingual login messages
+- [x] Clear password after successful login
+- [x] Verify successful login
+- [x] Verify incorrect password rejection
+- [x] Verify nonexistent account rejection
+- [x] Verify Supabase last sign-in timestamp
+- [ ] Implement automatic dashboard redirect
+- [ ] Redirect authenticated users away from login where appropriate
+- [ ] Complete login security regression testing
+
+### Session Management and Protected Routes
+
+- [x] Create server-side Supabase client
+- [x] Create authentication session proxy
+- [x] Implement server-side user identity verification
+- [x] Create protected dashboard route
+- [x] Redirect unauthenticated dashboard visitors to login
+- [x] Retrieve authenticated user profile
+- [x] Verify session persistence after browser restart
+- [x] Verify separate browser sessions
+- [x] Verify two-account profile isolation
+- [ ] Implement logout
+- [ ] Implement session expiration policy
+- [ ] Implement session revocation workflow
+- [ ] Implement remember me behavior
+- [ ] Test expired sessions
+- [ ] Test revoked sessions
+- [ ] Test logged-out sessions
+- [ ] Test authentication cookie behavior
+- [ ] Complete direct API authorization testing
+
+### Additional Authentication Methods
+
+- [ ] Google OAuth configuration
+- [ ] Google login interface
+- [ ] Google login callback
+- [ ] Google login security testing
+- [ ] Six-digit Email OTP login
+- [ ] Email OTP verification interface
+- [ ] Email OTP resend protection
+- [ ] Email OTP expiration testing
+- [ ] Email OTP rate limiting
+- [ ] Secure account linking
+- [ ] Verified identity before account linking
+- [ ] Prevent duplicate accounts
+- [ ] Account linking security testing
+
+Future Authentication Methods:
+
+- Apple Login
+- SMS OTP Login
+- WhatsApp OTP Login
+
+### Password Recovery
+
+- [x] Create forgot password interface
+- [x] Create multilingual email validation
+- [ ] Connect forgot password to Supabase Auth
+- [ ] Send real password recovery email
+- [ ] Create reset password page
+- [ ] Implement password recovery callback
+- [ ] Implement new password validation
+- [ ] Implement password update
+- [ ] Test expired recovery links
+- [ ] Test reused recovery links
+- [ ] Complete password recovery security testing
 
 ---
 
 ## Phase 4 - Core Accounting
 
 Status: PENDING
+Estimated Completion: 0%
 
+### Account Books
+
+- [ ] Create account book database tables
 - [ ] Create multiple account books
 - [ ] Create personal account books
 - [ ] Create business account books
 - [ ] Create family account books
 - [ ] Customize account book name
 - [ ] Customize account book logo
+- [ ] Customize account book icon
 - [ ] Customize account book color
+- [ ] Switch between account books
+- [ ] Archive account books
+- [ ] Configure account book data isolation
+
+### Daily Accounting
+
+- [ ] Select accounting date
 - [ ] Add daily income
 - [ ] Add daily expenses
 - [ ] Create transaction categories
+- [ ] Create transaction descriptions
+- [ ] Create transaction notes
+- [ ] Create payment methods
 - [ ] Calculate total income
 - [ ] Calculate total expenses
 - [ ] Calculate net cash flow
+- [ ] Track daily opening balance
 - [ ] Track actual cash balance
+- [ ] Calculate cash differences
 - [ ] Edit transactions
 - [ ] Delete transactions
+- [ ] Restore authorized transactions
 - [ ] Create daily settlement
 - [ ] Create transaction history
+- [ ] Implement fixed-precision monetary calculations
+- [ ] Prevent duplicate financial calculations
+
+### Transaction Edit History
+
+- [ ] Record transaction creation
+- [ ] Record transaction modification
+- [ ] Record transaction deletion
+- [ ] Record transaction restoration
+- [ ] Record receipt activity
+- [ ] Record settlement activity
+- [ ] Record authorized reopening
+- [ ] Record acting user identity
+- [ ] Record acting user role
+- [ ] Record original amount
+- [ ] Record updated amount
+- [ ] Record original field values
+- [ ] Record updated field values
+- [ ] Record modification timestamp
+- [ ] Record modification reason where required
+- [ ] Create database-generated audit records
+- [ ] Create append-only audit history
+- [ ] Prevent unauthorized audit modification
+- [ ] Prevent unauthorized audit deletion
+- [ ] Create owner audit history interface
+- [ ] Create restricted staff audit history access
+- [ ] Recalculate totals after authorized modifications
+- [ ] Create independent audit log backup
+
+### Automatic Account Lock
+
+- [ ] Implement optional 24-hour lock
+- [ ] Implement optional 48-hour lock
+- [ ] Implement optional 72-hour lock
+- [ ] Set default lock period to 72 hours
+- [ ] Use Asia/Kuala_Lumpur timezone
+- [ ] Calculate lock time from end of accounting date
+- [ ] Create account lock countdown
+- [ ] Create account lock status
+- [ ] Prevent new transactions on locked dates
+- [ ] Prevent editing locked transactions
+- [ ] Prevent deleting locked transactions
+- [ ] Prevent restoring transactions into locked dates
+- [ ] Prevent changing locked transaction dates
+- [ ] Prevent modifying locked receipts
+- [ ] Prevent reopening locked accounting dates
+- [ ] Apply lock restrictions to account owners
+- [ ] Apply lock restrictions to staff
+- [ ] Apply lock restrictions to application administrators
+- [ ] Enforce lock through server authorization
+- [ ] Enforce lock through database rules
+- [ ] Prevent client clock manipulation
+- [ ] Prevent direct API lock bypass
+- [ ] Prevent configuration changes from unlocking old records
+- [ ] Create historical adjustment workflow
+- [ ] Link adjustments to original transactions
+- [ ] Require adjustment reasons
+- [ ] Preserve original financial records
+- [ ] Verify financial adjustment calculations
+- [ ] Document privileged database access limitations
+
+### Receipt Management
+
 - [ ] Upload receipt images
 - [ ] Upload multiple receipts
 - [ ] Upload PDF receipts
 - [ ] Support camera and gallery uploads
 - [ ] Create receipt management center
 - [ ] Create receipt search
+- [ ] Create receipt preview
+- [ ] Create receipt download
+- [ ] Create receipt export
+- [ ] Configure private receipt storage
+- [ ] Configure image compression
+- [ ] Configure file size limits
+- [ ] Configure file type validation
+- [ ] Configure storage quotas
 
-Progress: 0/24
+Receipt implementation may continue during Phase 5.
 
 ---
 
 ## Phase 5 - Business Features
 
 Status: PENDING
+Estimated Completion: 0%
 
 - [ ] Invite account book members
 - [ ] Create owner permissions
+- [ ] Create admin permissions
+- [ ] Create manager permissions
 - [ ] Create staff permissions
-- [ ] Create member permissions
+- [ ] Create viewer permissions
+- [ ] Create custom member permissions
 - [ ] Enforce free member limit
 - [ ] Create individual member PIN
+- [ ] Configure secure PIN hashing
 - [ ] Create PIN attempt rate limits
+- [ ] Create optional personal PIN
+- [ ] Create business PIN protection
 - [ ] Track personal advances
 - [ ] Track advance repayments
+- [ ] Track partial reimbursements
+- [ ] Track full reimbursements
+- [ ] Prevent duplicate expense calculations
 - [ ] Track accounts receivable
 - [ ] Track accounts payable
+- [ ] Track partial debt payments
+- [ ] Track full debt payments
+- [ ] Track payment due dates
 - [ ] Create wallet management
-- [ ] Create activity logs
-
-Progress: 0/13
+- [ ] Create wallet transfer system
+- [ ] Prevent duplicate wallet calculations
+- [ ] Create member activity logs
+- [ ] Implement member access revocation
+- [ ] Verify business permission isolation
 
 ---
 
 ## Phase 6 - Reports and Savings
 
 Status: PENDING
+Estimated Completion: 0%
 
 - [ ] Daily financial reports
 - [ ] Weekly financial reports
@@ -228,16 +524,24 @@ Status: PENDING
 - [ ] Category breakdown
 - [ ] Savings goals
 - [ ] Savings progress tracking
+- [ ] Calculate daily savings targets
 - [ ] Export financial records
 - [ ] Export receipt records
-
-Progress: 0/11
+- [ ] Export CSV
+- [ ] Export Excel
+- [ ] Export PDF
+- [ ] Display outstanding reimbursements
+- [ ] Display outstanding receivables
+- [ ] Display outstanding payables
+- [ ] Display wallet balances
+- [ ] Verify financial report accuracy
 
 ---
 
 ## Phase 7 - Platform Management
 
 Status: PENDING
+Estimated Completion: 0%
 
 - [ ] Create super admin dashboard
 - [ ] Create user management
@@ -252,58 +556,449 @@ Status: PENDING
 - [ ] Configure member limits
 - [ ] Configure restricted support access
 - [ ] Record administrative access logs
+- [ ] Create platform owner subscription exemption
+- [ ] Create registered user statistics
+- [ ] Create active user statistics
+- [ ] Create revenue statistics
+- [ ] Create storage usage monitoring
+- [ ] Create account suspension
+- [ ] Create system announcements
+- [ ] Create customer support management
+- [ ] Enforce subscription limits on server
+- [ ] Verify payment and subscription security
+- [ ] Verify administrative permission restrictions
 
-Progress: 0/13
+Subscription Rules:
+
+- Free personal accounting
+- Maximum two members per free account book
+- Owner included in member limit
+- Three or more members require subscription
+- Platform owner exempt from subscription fees
+- Proposed Pro price: RM9.90 per month
+- Proposed Business price: RM29.90 per month
+- Final pricing and limits not confirmed
+- No advertisements during initial launch
 
 ---
 
-## Phase 8 - Security and Testing
+## Phase 8 - Advanced Security and Testing
 
 Status: PENDING
+Estimated Advanced Security Completion: 0%
 
-- [ ] Enable admin two-factor authentication
+Basic profiles security is already implemented.
+Advanced platform-wide security remains pending.
+
+### Account and Infrastructure Security
+
+- [ ] Enable Supabase administrator 2FA
+- [ ] Enable GitHub administrator 2FA
+- [ ] Enable Google administrator 2FA
+- [ ] Enable platform administrator 2FA
 - [ ] Review database security
 - [ ] Review storage security
 - [ ] Review account permissions
+- [ ] Review database grants
+- [ ] Review database function permissions
+- [ ] Configure production security headers
+- [ ] Configure Content Security Policy
+- [ ] Configure HTTPS enforcement
+- [ ] Configure CAPTCHA protection
+- [ ] Configure API rate limiting
+- [ ] Configure registration rate limiting
+- [ ] Configure login rate limiting
+- [ ] Configure DDoS protection
+- [ ] Configure bot protection
+- [ ] Configure web application firewall where appropriate
+- [ ] Verify SQL Injection protection
+- [ ] Verify XSS protection
+- [ ] Verify CSRF protection
+- [ ] Verify broken access control protection
+- [ ] Verify direct object reference protection
+- [ ] Verify sensitive information protection
+- [ ] Verify secure secret management
+- [ ] Configure dependency vulnerability monitoring
+
+### File and Data Protection
+
 - [ ] Configure private receipt storage
+- [ ] Configure temporary authorized file URLs
 - [ ] Configure image compression
 - [ ] Configure upload limits
+- [ ] Configure file content validation
+- [ ] Configure malicious file detection
+- [ ] Verify cross-account file isolation
+- [ ] Verify encryption in transit
+- [ ] Verify encryption at rest
+- [ ] Implement additional field encryption where appropriate
+- [ ] Configure secure data retention
+- [ ] Configure secure data deletion
 - [ ] Create 30-day trash system
-- [ ] Configure daily database backups
-- [ ] Configure separate file backups
-- [ ] Test backup restoration
+- [ ] Verify account lock restrictions during restoration
+
+### Backup and Recovery
+
+- [ ] Configure daily automatic database backups
+- [ ] Configure separate receipt file backups
+- [ ] Configure image and PDF backups
+- [ ] Configure encrypted backup storage
+- [ ] Configure independent offsite backups
+- [ ] Configure database schema backups
+- [ ] Configure database function backups
+- [ ] Configure database trigger backups
+- [ ] Configure database permission backups
+- [ ] Configure independent security log backups
+- [ ] Configure backup access restrictions
+- [ ] Configure backup integrity verification
+- [ ] Configure backup failure monitoring
+- [ ] Configure backup failure notifications
+- [ ] Create disaster recovery procedures
+- [ ] Define recovery time objective
+- [ ] Define recovery point objective
+- [ ] Test database restoration
+- [ ] Test receipt restoration
+- [ ] Test audit log restoration
+- [ ] Verify financial integrity after recovery
+
+### Security Center
+
+- [ ] Create central security dashboard
+- [ ] Create authentication security status
+- [ ] Create database security status
+- [ ] Create API security status
+- [ ] Create storage security status
+- [ ] Create backup security status
+- [ ] Create administrator security status
+- [ ] Create dependency security status
+- [ ] Create vulnerability management
+- [ ] Create security incident history
+- [ ] Create security scan history
+- [ ] Create one-click basic security checks
+- [ ] Display latest penetration test date
+- [ ] Display next penetration test date
+- [ ] Display latest recovery test date
+- [ ] Display next recovery test date
+
+### Automated Threat Detection
+
+- [ ] Configure continuous security monitoring
+- [ ] Detect abnormal login activity
+- [ ] Detect repeated failed login attempts
+- [ ] Detect brute force attempts
+- [ ] Detect suspicious registrations
+- [ ] Detect abnormal API requests
+- [ ] Detect abnormal database access
+- [ ] Detect cross-account access attempts
+- [ ] Detect unauthorized permission changes
+- [ ] Detect abnormal transaction modifications
+- [ ] Detect abnormal transaction deletions
+- [ ] Detect locked record modification attempts
+- [ ] Detect abnormal file access
+- [ ] Detect abnormal file downloads
+- [ ] Detect suspicious administrator activity
+- [ ] Detect unusual server traffic
+- [ ] Detect database schema changes
+- [ ] Detect backup failures
+- [ ] Detect monitoring failures
+- [ ] Monitor audit log integrity
+- [ ] Configure detection thresholds
+- [ ] Configure false positive management
+
+### Security Notifications
+
+- [ ] Configure Telegram security alerts
+- [ ] Configure Email security alerts
+- [ ] Configure critical incident notifications
+- [ ] Configure suspicious login notifications
+- [ ] Configure database permission notifications
+- [ ] Configure backup failure notifications
+- [ ] Configure monitoring failure notifications
+- [ ] Configure emergency action notifications
+- [ ] Configure alert severity levels
+- [ ] Configure alert rate limiting
+- [ ] Configure notification delivery monitoring
+- [ ] Prevent sensitive data exposure in notifications
+
+### Emergency Kill Switch
+
+- [ ] Create emergency registration suspension
+- [ ] Create emergency login suspension
+- [ ] Create emergency session revocation
+- [ ] Create emergency transaction write suspension
+- [ ] Create emergency file upload suspension
+- [ ] Create emergency file access restriction
+- [ ] Create system-wide read-only mode
+- [ ] Create maintenance mode
+- [ ] Enforce emergency controls on server
+- [ ] Enforce emergency controls at database level where applicable
+- [ ] Prevent direct API bypass
+- [ ] Restrict emergency control access
+- [ ] Require administrator identity verification
+- [ ] Require emergency action confirmation
+- [ ] Record emergency action audit logs
+- [ ] Create controlled service restoration
+- [ ] Document emergency credential rotation
+- [ ] Document emergency access recovery
+
+### Initial 25 Penetration Tests
+
+Status: NOT STARTED
+
+- [ ] 01 - Brute force protection
+- [ ] 02 - Email verification bypass protection
+- [ ] 03 - Forged authentication state protection
+- [ ] 04 - Administrator privilege escalation protection
+- [ ] 05 - Revoked and logged-out session protection
+- [ ] 06 - Unauthorized cross-account data reading
+- [ ] 07 - Unauthorized cross-account transaction modification
+- [ ] 08 - Unauthorized cross-account account book deletion
+- [ ] 09 - SQL Injection protection
+- [ ] 10 - Locked accounting record modification protection
+- [ ] 11 - Cross-Site Scripting protection
+- [ ] 12 - Cross-Site Request Forgery protection
+- [ ] 13 - Member permission bypass protection
+- [ ] 14 - Subscription restriction bypass protection
+- [ ] 15 - Financial settlement manipulation protection
+- [ ] 16 - Unauthorized receipt access
+- [ ] 17 - Malicious file upload protection
+- [ ] 18 - Oversized file upload protection
+- [ ] 19 - Controlled high-volume request protection
+- [ ] 20 - Sensitive key and configuration exposure
+- [ ] 21 - Security incident detection
+- [ ] 22 - Telegram and Email security alerts
+- [ ] 23 - Emergency Kill Switch
+- [ ] 24 - Database damage simulation and recovery
+- [ ] 25 - Security audit log integrity
+
+Initial Penetration Testing Progress: 0/25
+
+### Additional Security Testing
+
+- [ ] Test account linking security
+- [ ] Test Google OAuth security
+- [ ] Test Email OTP security
+- [ ] Test password recovery security
+- [ ] Test PIN security
+- [ ] Test direct API permissions
+- [ ] Test storage permissions
+- [ ] Test all account lock periods
+- [ ] Test account lock timezone accuracy
+- [ ] Test account lock configuration changes
+- [ ] Test account lock date manipulation
+- [ ] Test historical adjustment integrity
+- [ ] Test duplicate transaction prevention
+- [ ] Test concurrent financial updates
+- [ ] Test audit log modification protection
+- [ ] Test backup access permissions
+- [ ] Test administrator 2FA
+- [ ] Test emergency control bypass protection
+- [ ] Test customer privacy workflows
 - [ ] Test financial calculations
 - [ ] Test user data isolation
 - [ ] Test mobile compatibility
 - [ ] Test desktop compatibility
-- [ ] Complete security review
+- [ ] Complete performance testing
+- [ ] Complete security regression testing
+- [ ] Repair confirmed vulnerabilities
+- [ ] Retest repaired vulnerabilities
+- [ ] Document remaining security risks
 
-Progress: 0/16
+### Proposed Testing Tools
+
+- OWASP ZAP
+- Burp Suite Community Edition
+- Postman
+- Chrome DevTools
+- npm audit
+- GitHub Dependabot
+- k6
+- PostgreSQL permission tests
+- Automated application security tests
+
+Testing tools have not yet been configured.
+
+All active penetration tests must be authorized,
+controlled, and performed within an approved scope.
+
+Use isolated environments and synthetic data.
+
+Never perform destructive testing against real
+customer records or unrelated third-party systems.
+
+Follow Supabase and hosting provider testing rules.
+
+### Incident Response
+
+- [ ] Create security incident response manual
+- [ ] Create incident severity classification
+- [ ] Create incident containment procedures
+- [ ] Create security evidence preservation procedures
+- [ ] Create credential revocation procedures
+- [ ] Create root cause investigation procedures
+- [ ] Create affected user identification procedures
+- [ ] Create data breach notification procedures
+- [ ] Create service restoration procedures
+- [ ] Create incident resolution documentation
+- [ ] Create professional escalation procedures
+
+### Security Maintenance Schedule
+
+Continuous:
+- Authentication monitoring
+- Security incident monitoring
+- Database access monitoring
+- Administrator activity monitoring
+- System health monitoring
+
+Daily:
+- Database backup
+- Receipt file backup
+- Backup completion verification
+
+Weekly:
+- Dependency vulnerability checks
+- Security update review
+- Unresolved security alert review
+
+Monthly:
+- Authorized web vulnerability scanning
+- Database permission review
+- Storage permission review
+- Administrator access review
+
+Quarterly:
+- Risk-based penetration testing
+- Database restoration testing
+- Receipt restoration testing
+- Disaster recovery testing
+- Emergency Kill Switch testing
+- Incident response procedure review
+
+After Major Updates:
+- Security regression testing
+- Permission testing
+- Authentication testing
+- Financial integrity testing
+- Relevant penetration testing
+
+Annually:
+- Comprehensive security review
+- Privacy compliance review
+- Data retention review
+- Third-party provider review
+- Business risk assessment
+- Professional review where necessary
+
+Critical Vulnerabilities:
+- Investigate immediately
+- Contain affected systems
+- Repair vulnerabilities
+- Retest security controls
+- Do not wait for quarterly testing
+
+Maintenance Schedule Status: PLANNED
+
+No continuous security monitoring or automated
+maintenance schedule has been deployed yet.
 
 ---
 
-## Phase 9 - Website Launch
+## Phase 9 - Production Launch
 
 Status: PENDING
+Estimated Completion: 0%
+
+### Legal and Privacy
 
 - [ ] Finalize Privacy Policy
 - [ ] Finalize Terms of Service
-- [ ] Review legal requirements
+- [ ] Review applicable Malaysian PDPA requirements
+- [ ] Assess Data Protection Officer requirements
+- [ ] Assess cross-border data transfer requirements
+- [ ] Assess business registration requirements
+- [ ] Assess consumer protection requirements
+- [ ] Assess subscription and payment requirements
+- [ ] Assess tax and reporting requirements
+- [ ] Review third-party provider agreements
+- [ ] Create personal data access request workflow
+- [ ] Create personal data correction workflow
+- [ ] Create personal data export workflow
+- [ ] Create account deletion workflow
+- [ ] Create privacy contact channel
+- [ ] Create data retention policy
+- [ ] Create data breach response procedures
+- [ ] Obtain professional advice where required
+- [ ] Resolve material legal and privacy risks
+
+### Production Infrastructure
+
 - [ ] Purchase domain name
 - [ ] Configure production hosting
 - [ ] Configure production database
+- [ ] Separate development and production environments
 - [ ] Configure production email service
+- [ ] Configure production authentication callbacks
 - [ ] Configure HTTPS
-- [ ] Complete production testing
-- [ ] Launch Daily Account website
+- [ ] Configure production environment variables
+- [ ] Remove development-only test routes
+- [ ] Remove test credentials from production
+- [ ] Verify production access permissions
+- [ ] Verify production backup configuration
 
-Progress: 0/10
+### Launch Approval
+
+- [ ] Complete core application features
+- [ ] Complete advanced security features
+- [ ] Complete backup and recovery systems
+- [ ] Complete security monitoring
+- [ ] Complete emergency protection
+- [ ] Complete initial penetration testing
+- [ ] Repair critical and high-risk vulnerabilities
+- [ ] Complete security regression testing
+- [ ] Complete privacy compliance review
+- [ ] Complete desktop testing
+- [ ] Complete mobile testing
+- [ ] Complete controlled load testing
+- [ ] Complete beta testing
+- [ ] Verify customer support procedures
+- [ ] Confirm operating budget
+- [ ] Confirm maintenance schedule
+- [ ] Approve production launch
+- [ ] Launch Daily Account website
+- [ ] Monitor production operations
+
+Production Launch Approval: NOT APPROVED
+
+### Professional Services Strategy
+
+- Maintain low initial operating expenses.
+- Assess legal services according to risk and revenue.
+- Assess independent security audits according to risk.
+- Assess cybersecurity insurance according to budget.
+- Review professional support requirements as users increase.
+- Do not delay mandatory legal compliance until profitability.
+- Seek professional assistance earlier when necessary.
+- Restrict new registrations if operational capacity is exceeded.
+
+Internal Business Review Milestones:
+
+- 100 registered users
+- 500 registered users
+- 1,000 registered users
+- 5,000 registered users
+- 10,000 registered users
+- 20,000 registered users
+
+These are internal review targets, not automatic
+legal requirements or lawyer appointment thresholds.
 
 ---
 
 ## Phase 10 - Mobile Application
 
 Status: PENDING
+Estimated Completion: 0%
 
 - [ ] Convert website into PWA
 - [ ] Create application icon
@@ -311,10 +1006,12 @@ Status: PENDING
 - [ ] Evaluate Android application
 - [ ] Evaluate iOS application
 - [ ] Prepare application store requirements
+- [ ] Configure mobile authentication
+- [ ] Configure mobile data protection
+- [ ] Complete mobile security testing
+- [ ] Complete mobile privacy compliance
 - [ ] Publish Android application
 - [ ] Publish iOS application
-
-Progress: 0/8
 
 ---
 
@@ -339,10 +1036,6 @@ Register Language Testing: 15/15 PASSED
 
 Subtotal: 35/35 PASSED
 
-Forgot Password language behavior is also
-covered by strengthened validation testing
-and global integration testing.
-
 Supported Languages:
 
 - English
@@ -357,6 +1050,8 @@ Cross-page Language Synchronization: PASSED
 Cross-tab Language Synchronization: PASSED
 Language Persistence After Refresh: PASSED
 Cross-device Language Synchronization: NOT IMPLEMENTED
+
+Dashboard Translation: PENDING
 
 ---
 
@@ -389,15 +1084,14 @@ Validation Features:
 
 Validation Limitations:
 
-Email format validation does not confirm
-that an email address exists or belongs
-to the user.
+Email format validation does not establish
+email ownership or email address existence.
 
-Real email verification will be implemented
-during the authentication phase.
+Real email verification is now implemented
+and confirmed for development test accounts.
 
-Server-side validation must also be implemented
-before production launch.
+Additional server-side validation and
+production security testing remain required.
 
 ---
 
@@ -418,7 +1112,7 @@ Status: PASSED WITH MOBILE TESTING DEFERRED
 
 Global Language Integration: 10/10 PASSED
 
-Mobile Interface Testing:
+### Mobile Interface Testing
 
 - [ ] Homepage mobile layout
 - [ ] Login mobile layout
@@ -431,8 +1125,88 @@ Mobile Interface Testing:
 
 Mobile Testing: 0/8 DEFERRED
 
-Mobile testing was postponed by the project owner.
-It must be completed before production launch.
+Mobile testing must be completed before launch.
+
+---
+
+## Database and Authentication Testing
+
+Database Connectivity: 6/6 PASSED
+Email Verification Interface: 8/8 PASSED
+Real Login Testing: 8/8 PASSED
+Profiles and Session Security: 9/9 PASSED
+
+These results are based on recorded development
+tests and project owner confirmations.
+
+Additional database structure and privilege
+checks were also performed during development.
+
+### Profiles and Session Security Results
+
+- [x] Authenticated dashboard access
+- [x] Unauthenticated dashboard access rejection
+- [x] Session persistence after browser restart
+- [x] Separate test account dashboard access
+- [x] First account can only read its own profile
+- [x] Second account can only read its own profile
+- [x] First account cannot modify second account profile
+- [x] Second account cannot modify first account profile
+- [x] Anonymous profile privileges are restricted
+
+Profiles and Session Security: 9/9 PASSED
+
+### Database Isolation Results
+
+First Account:
+
+Visible Profiles: 1
+Own Profile: 1
+Other Profiles: 0
+Result: PASS
+
+Second Account:
+
+Visible Profiles: 1
+Own Profile: 1
+Other Profiles: 0
+Result: PASS
+
+Unauthorized Profile Update:
+
+First Account to Second Account:
+Modified Profiles: 0
+Result: PASS
+
+Second Account to First Account:
+Modified Profiles: 0
+Result: PASS
+
+Anonymous Privilege Checks:
+
+SELECT: FALSE
+UPDATE: FALSE
+INSERT: FALSE
+DELETE: FALSE
+
+Result: PASS
+
+### Remaining Security Verification
+
+- [ ] Authorized own-profile update test
+- [ ] Direct anonymous API request tests
+- [ ] Direct authenticated API isolation tests
+- [ ] Logout and session revocation tests
+- [ ] Expired session tests
+- [ ] Password recovery security tests
+- [ ] Google OAuth security tests
+- [ ] Email OTP security tests
+- [ ] Account linking security tests
+- [ ] Complete production authentication testing
+
+The completed profiles tests do not establish
+security for future accounting, receipt,
+subscription, or administration features.
 
 ---
 
@@ -442,41 +1216,55 @@ Original Interface Testing: 50/50
 Global Language Testing: 35/35
 Strengthened Validation Testing: 46/46
 Global Integration Testing: 10/10
+Database Connectivity Testing: 6/6
+Email Verification Interface Testing: 8/8
+Real Login Testing: 8/8
+Profiles and Session Security: 9/9
 Deferred Mobile Testing: 0/8
 
-Total Passed Test Executions: 141
-Total Recorded Test Executions: 149
-Deferred Tests: 8
+Total Recorded Passed Test Executions: 172
+Total Recorded Test Executions: 180
+Deferred Mobile Tests: 8
 
-Some test cases overlap across development stages.
+Some tests overlap across development stages.
+
 These figures represent recorded test executions,
 not unique test cases or automated test coverage.
 
-No failed tests remain in the recorded completed
-manual test checklists.
+The figures do not include all informal database
+checks performed during development.
+
+Full application penetration testing: NOT STARTED
 
 ---
 
 ## Code Quality Checks
 
-Last Checked: 2026-11-30
+Last Development Session: 2026-12-01
 
-ESLint:
+### ESLint
 
 Command: npm.cmd run lint
-Result: PASSED
+
+Latest Dashboard Check: PASSED
 Reported Errors: 0
 
-TypeScript:
+### TypeScript
 
 Command: npx.cmd tsc --noEmit
-Result: PASSED
-Reported Errors: 0
 
-Production Build:
+Latest Dashboard Check:
+No errors reported by project owner.
+
+Final verification required before release backup.
+
+### Production Build
 
 Command: npm.cmd run build
-Result: PASSED
+
+Latest Confirmed Successful Build:
+Real registration, authentication callback,
+and real password login implementation.
 
 - [x] Production compilation
 - [x] TypeScript compilation
@@ -484,8 +1272,11 @@ Result: PASSED
 - [x] Static page generation
 - [x] Page optimization
 - [x] Next.js proxy recognition
+- [x] Authentication callback route recognition
+- [ ] Final production build with dashboard changes
 
-Code Quality Checks: 3/3 PASSED
+Stop the development server before the final
+production build to avoid development cache conflicts.
 
 These checks do not replace functional,
 security, or production environment testing.
@@ -495,17 +1286,25 @@ security, or production environment testing.
 ## Current Website Routes
 
 /                  Homepage
-/login             Login page
-/register          Registration page
-/forgot-password   Forgot password page
+/login             Real password login
+/register          Real email registration
+/forgot-password   Password recovery interface
+/auth/callback     Authentication callback
+/dashboard         Protected dashboard foundation
+
+Removed Development Route:
+
+/api/test-supabase
+
+The temporary connection test table and
+development test route have been removed.
 
 Planned Routes:
 
 /reset-password
-/dashboard
 
-Additional account book and administration
-routes will be defined during development.
+Additional account book, settings, report,
+and administration routes will be defined later.
 
 ---
 
@@ -523,7 +1322,7 @@ Reusable global language selection component.
 lib/language.ts
 
 Purpose:
-Global language state and preference persistence.
+Global language state and browser preference persistence.
 
 lib/home-translations.ts
 
@@ -543,12 +1342,12 @@ Browser-side Supabase client.
 lib/supabase/server.ts
 
 Purpose:
-Server-side Supabase client foundation.
+Server-side Supabase client and authenticated access.
 
 lib/supabase/proxy.ts
 
 Purpose:
-Supabase authentication session proxy foundation.
+Supabase authentication session proxy.
 
 proxy.ts
 
@@ -567,7 +1366,7 @@ Next.js request proxy configuration.
 - Supabase
 - Supabase JS SDK
 - Supabase SSR
-- PostgreSQL (Supabase)
+- PostgreSQL
 - Git
 - GitHub
 - Visual Studio Code
@@ -585,6 +1384,9 @@ npm.cmd run lint
 npx.cmd tsc --noEmit
 npm.cmd run build
 
+Use npm.cmd and npx.cmd in Windows PowerShell
+when PowerShell script execution is restricted.
+
 ---
 
 ## Supabase Project
@@ -600,14 +1402,80 @@ Automatic API Grants: DISABLED
 Environment Configuration: COMPLETED
 Browser Client: CREATED
 Server Client: CREATED
-Session Proxy Foundation: CREATED
+Session Proxy: CREATED
+Actual Connection Test: PASSED
+Database Read Test: PASSED
+Database Write Test: PASSED
+User Profiles Table: CREATED
+Profiles RLS: ENABLED
+Profiles Access Policies: CREATED
+Real Registration: IMPLEMENTED
+Email Confirmation: IMPLEMENTED
+Real Password Login: IMPLEMENTED
+Basic Session Management: IMPLEMENTED
+Protected Dashboard: IMPLEMENTED
+Password Recovery: PENDING
+Logout: PENDING
+Google OAuth: PENDING
+Email OTP: PENDING
+Account Linking: PENDING
 
-Actual Connection Test: PENDING
-User Profiles Table: PENDING
-Authentication Policies: PENDING
-Real Authentication: PENDING
+Development Test Accounts: 2
 
-Security Rules:
+These accounts are ordinary authenticated test users.
+
+Naming an account Daily Account Admin does not
+grant platform administrator privileges.
+
+Platform administrator roles are not implemented yet.
+
+### Current Database Objects
+
+Application Table:
+
+- public.profiles
+
+Profile Creation Function:
+
+- public.handle_new_user()
+
+Profile Timestamp Function:
+
+- public.update_profile_timestamp()
+
+Database Triggers:
+
+- on_auth_user_created
+- on_profile_updated
+
+Profiles Policies:
+
+- Users can view own profile
+- Users can update own profile
+
+### Database Migration Backup
+
+- [ ] Save profiles table SQL
+- [ ] Save profile creation function SQL
+- [ ] Save profile timestamp function SQL
+- [ ] Save database trigger SQL
+- [ ] Save explicit database grants
+- [ ] Save Row Level Security policies
+- [ ] Save SQL verification procedures
+- [ ] Commit SQL migration files to GitHub
+- [ ] Verify migration reproducibility in isolated environment
+
+SQL statements executed in Supabase are applied
+to the development database.
+
+A version-controlled migration backup is still
+required.
+
+Do not execute duplicate schema creation scripts
+against the existing database without reviewing
+migration requirements.
+
+### Database Security Rules
 
 - Never commit secret keys.
 - Never commit database passwords.
@@ -615,7 +1483,10 @@ Security Rules:
 - Never expose service role credentials in browser code.
 - Configure explicit database privileges.
 - Enable appropriate Row Level Security policies.
-- Verify account isolation before production launch.
+- Validate user identity on the server.
+- Verify account isolation for every new data table.
+- Do not use real customer data during testing.
+- Keep production and development data separated.
 
 ---
 
@@ -629,39 +1500,65 @@ https://github.com/67tmwyydyc-stack/daily-account
 
 Initial Project Backup: COMPLETED
 
-Latest Confirmed Backup:
+### Release History
+
+Initial Project:
+Commit: 710a69b
 
 Version: 0.2.0
 Commit: f756c75
 Description:
 Release v0.2.0 - Homepage and authentication UI
 
-Upcoming Backup:
-
 Version: 0.2.1
+Commit: 5986698
+Description:
+Release v0.2.1 - Global language, validation and Supabase foundation
+
+Latest Confirmed Remote Backup: v0.2.1
+
+### Upcoming Backup
+
+Version: 0.3.0
 Status: PENDING
 
-Planned Backup Contents:
+Proposed Description:
 
-- Global language system
-- Homepage translations
-- Shared language switcher
-- Improved authentication page validation
-- Reusable email validation utility
-- Supabase client foundation
-- Supabase server foundation
-- Next.js proxy configuration
-- Updated development documentation
+Release v0.3.0 - Authentication foundation and protected dashboard
 
-Git Safety Checks:
+This release is a development milestone.
 
-- [x] Check .env.local ignore status
-- [x] Review Git working tree status
-- [x] Confirm .env.local is absent from pending changes
+It does not represent completion of all
+authentication features or production readiness.
+
+### Planned Backup Contents
+
+- Real Supabase database connectivity
+- Real email registration
+- Email verification callback
+- Multilingual verification messages
+- Real password login
+- Basic session management
+- Protected dashboard foundation
+- Profiles database migration SQL
+- Profiles permission verification procedures
+- Updated PROJECT_PLAN.md
+- Updated PROGRESS.md
+- Updated CHANGELOG.md
+
+### Git Safety Checks
+
+- [x] Previous .env.local ignore verification
+- [x] Previous v0.2.1 GitHub backup
+- [ ] Recheck current .env.local ignore status
+- [ ] Review current Git working tree
 - [ ] Review final staged files
-- [ ] Create v0.2.1 commit
-- [ ] Push v0.2.1 to GitHub
+- [ ] Verify no secret keys are staged
+- [ ] Verify no customer data is staged
+- [ ] Create v0.3.0 commit
+- [ ] Push v0.3.0 to GitHub
 - [ ] Verify successful remote backup
+- [ ] Verify clean Git working tree
 
 GitHub source code backup does not include
 customer database or receipt storage backups.
@@ -689,137 +1586,355 @@ Future costs may include:
 - Receipt storage
 - Email delivery
 - Database and file backups
+- Independent offsite backup storage
+- Security monitoring
+- Security notification services
 - Payment processing
+- Professional security services
+- Legal and compliance services
+- Cybersecurity insurance
 - Application store fees
 
 Future operating costs are not finalized.
+
+Development Cost Strategy:
+
+- Target RM0 during development where practical.
+- Complete core features before advanced security work.
+- Maintain essential security throughout development.
+- Complete required security and compliance before launch.
+- Increase professional service expenditure according to risk.
+- Do not assume free infrastructure will support unlimited users.
 
 ---
 
 ## Important Notes
 
-- Authentication pages are currently interface only.
-- Registration does not create real accounts.
-- Login does not authenticate real users.
-- Password reset does not send emails.
-- Remember me is currently a UI checkbox.
+- Real account registration is implemented.
+- Real email confirmation is implemented.
+- Real password login is implemented.
+- Basic session management is implemented.
+- The dashboard route is protected.
+- The dashboard is currently a foundation interface.
+- Automatic login redirect is not implemented.
+- Logout is not implemented.
+- Password reset does not send recovery emails yet.
+- Remember me behavior is not implemented.
+- Google login is not implemented.
+- Email OTP login is not implemented.
+- Account linking is not implemented.
 - Global language synchronization is implemented.
 - Language preferences are saved in the current browser.
 - Cross-device language synchronization is not implemented.
-- Email validation is currently client-side only.
+- Dashboard translation is pending.
 - Homepage financial data is illustrative.
-- Supabase integration foundation has been created.
-- Actual Supabase connectivity is not verified.
-- Database security policies are not finalized.
+- No real accounting features are implemented yet.
+- Profiles database isolation tests have passed.
+- Complete application security testing is pending.
 - Mobile interface testing has been deferred.
 - Terms and privacy documents are not finalized.
 - Subscription pricing is not finalized.
-- Free plan supports up to two members per account book,
-  including the owner.
-- No advertisements are planned for the initial release.
-- Administrative support access must be restricted,
-  disclosed, and logged.
+- Free plan supports up to two members per account book.
+- The owner is included in the member limit.
+- No advertisements are planned for initial release.
+- Administrative support access must be restricted and logged.
+- Hidden or unlogged customer data access is prohibited.
 - GitHub stores source code, not customer database backups.
+- Automated security monitoring is not implemented.
+- Automatic database and receipt backups are not configured.
+- Advanced security features are planned for Phase 8.
+- Initial penetration testing is planned before public launch.
+- Quarterly penetration testing is planned after launch.
+- Quarterly disaster recovery testing is planned.
+- Active security testing must use authorized environments.
+- Mandatory compliance cannot be delayed until profitability.
+- Security testing cannot guarantee complete protection.
 - The project is not ready for production use.
 
 ---
 
 ## Overall Project Progress
 
-Estimated Progress: 12%
+Estimated Overall Progress: 16%
 
-Phase 1: COMPLETED
-Phase 2: IN PROGRESS
-Phase 3: IN PROGRESS
-Phase 4: PENDING
-Phase 5: PENDING
-Phase 6: PENDING
-Phase 7: PENDING
-Phase 8: PENDING
-Phase 9: PENDING
-Phase 10: PENDING
+Phase 1 - Project Setup: 100%
+Phase 2 - User Interface: 85%
+Phase 3 - Database and Authentication: 55%
+Phase 4 - Core Accounting: 0%
+Phase 5 - Business Features: 0%
+Phase 6 - Reports and Savings: 0%
+Phase 7 - Platform Management: 0%
+Phase 8 - Advanced Security and Testing: 0%
+Phase 9 - Production Launch: 0%
+Phase 10 - Mobile Application: 0%
 
-Estimated Product Completion:
+### Estimated Product Completion
 
-Basic Personal Accounting Website: 25%
-Full Commercial Website: 15%
-Complete Website and Mobile Apps: 12%
+Basic Personal Accounting Website: 35%
+Full Commercial Website: 20%
+Complete Website and Mobile Apps: 16%
 
 These percentages are approximate estimates
-based on development complexity.
+based on feature scope and development complexity.
 
 They are not calculated directly from
 the number of completed checklist items.
+
+Advanced security progress excludes the
+basic profiles security already implemented.
+
+### Estimated Remaining Development Time
+
+Assuming approximately 3 to 5 development hours per day:
+
+Personal Accounting Usable Prototype:
+5 to 10 days
+
+Basic Personal Accounting Website:
+10 to 15 days
+
+Complete Commercial Features:
+25 to 40 days
+
+Security Testing and Production Launch:
+35 to 60 days
+
+Website and Mobile Applications:
+50 to 85 days
+
+These are preliminary cumulative estimates,
+not guaranteed completion dates.
+
+Security fixes, additional requirements,
+provider limitations, and compliance reviews
+may increase development time.
+
+---
+
+## Newly Approved Project Requirements
+
+Status: APPROVED FOR FUTURE DEVELOPMENT
+
+- Google OAuth login
+- Email OTP login
+- Remember me behavior
+- Secure account linking
+- Complete transaction edit history
+- Database-generated audit records
+- Automatic account locking
+- Optional 24-hour lock
+- Optional 48-hour lock
+- Optional 72-hour lock
+- Default 72-hour lock
+- Historical adjustment transactions
+- Independent audit log backup
+- Daily database backup
+- Independent receipt backup
+- Encrypted offsite backup
+- Security Center
+- Automated threat detection
+- Continuous security monitoring
+- Telegram security alerts
+- Email security alerts
+- Emergency Kill Switch
+- Automated security checks
+- Initial 25 penetration tests
+- Additional feature-specific security tests
+- Monthly vulnerability scanning
+- Quarterly penetration testing
+- Quarterly disaster recovery testing
+- Security regression testing
+- Incident response procedures
+- Malaysian privacy compliance assessment
+- Data Protection Officer requirement assessment
+- Cross-border data transfer assessment
+- Risk-based professional service strategy
+- Mandatory pre-launch security approval
+
+Detailed requirements are maintained in PROJECT_PLAN.md.
+
+PROJECT_PLAN.md was updated on 2026-12-01.
+
+Approval of these requirements does not indicate
+that the features have been implemented.
 
 ---
 
 ## Current Development Checkpoint
 
-STEP 6.23.9E - Update PROGRESS.md
+Last Completed Feature Step:
 
-Completed:
+STEP 7.9.17 - Anonymous Profiles Privilege Verification
 
-- STEP 6.23.1 - Global language system
-- STEP 6.23.2 - Homepage translations
-- STEP 6.23.3 - Shared language switcher
-- STEP 6.23.4 - Homepage integration
-- STEP 6.23.5 - Login language integration
-- STEP 6.23.6 - Register language integration
-- STEP 6.23.7 - Forgot password language integration
-- STEP 6.23.7A - Shared email validation
-- STEP 6.23.7B - Forgot password validation
-- STEP 6.23.7C - Register validation
-- STEP 6.23.7D - Login validation
-- STEP 6.23.8 - Global language integration testing
-- STEP 6.23.9A - ESLint check
-- STEP 6.23.9B - TypeScript check
-- STEP 6.23.9C - Production build
-- STEP 6.23.9D - Git safety checks
+### Completed Development Milestones
 
-Deferred:
+- STEP 6.23 - Global language and validation
+- STEP 6.23.9 - v0.2.1 GitHub backup
+- STEP 7.1 - Supabase project creation
+- STEP 7.2 - Supabase dependency installation
+- STEP 7.3 - Environment configuration
+- STEP 7.4 - Supabase connection and verification
+- STEP 7.5 - User profiles database structure
+- STEP 7.6 - Profiles grants and RLS policies
+- STEP 7.7 - Real registration and email verification
+- STEP 7.8 - Real password login
+- STEP 7.9 - Basic session and profiles security testing
 
-- STEP 6.23.8 - Mobile interface testing
+### STEP 7.9 Detailed Results
+
+- [x] STEP 7.9.1 - Create dashboard directory
+- [x] STEP 7.9.2 - Create dashboard page file
+- [x] STEP 7.9.3 - Open dashboard page
+- [x] STEP 7.9.4 - Implement protected dashboard
+- [x] STEP 7.9.5 - TypeScript check with no reported errors
+- [x] STEP 7.9.6 - ESLint check
+- [x] STEP 7.9.7 - Verify authenticated dashboard
+- [x] STEP 7.9.8 - Verify unauthenticated redirect
+- [x] STEP 7.9.9 - Verify session persistence
+- [x] STEP 7.9.10 - Create second test account
+- [x] STEP 7.9.11 - Verify second account dashboard
+- [x] STEP 7.9.12 - Open Supabase SQL Editor
+- [x] STEP 7.9.13 - Verify first account read isolation
+- [x] STEP 7.9.14 - Verify second account read isolation
+- [x] STEP 7.9.15 - Verify first account update isolation
+- [x] STEP 7.9.16 - Verify second account update isolation
+- [x] STEP 7.9.17 - Verify anonymous profile privileges
+
+---
+
+## Current Session Closing Checklist
+
+Status: IN PROGRESS
+
+- [x] STEP 1/9 - Update PROJECT_PLAN.md
+- [ ] STEP 2/9 - Save updated PROGRESS.md
+- [ ] STEP 3/9 - Update CHANGELOG.md
+- [ ] STEP 4/9 - Save Supabase SQL migration backup
+- [ ] STEP 5/9 - Complete final checks and update version
+- [ ] STEP 6/9 - Stage and commit project files
+- [ ] STEP 7/9 - Push project to GitHub
+- [ ] STEP 8/9 - Verify successful backup
+- [ ] STEP 9/9 - Safely close development programs
+
+Proposed Backup Version: 0.3.0
+
+The final release commit and remote backup
+must be verified before marking them completed.
 
 ---
 
 ## Next Development Steps
 
-Immediate Tasks:
+Complete the current session closing checklist
+before starting new feature development.
 
-1. Save updated PROGRESS.md
-2. Update CHANGELOG.md
-3. Update package version to 0.2.1
-4. Stage project files
-5. Review staged files
-6. Commit version 0.2.1
-7. Push version 0.2.1 to GitHub
-8. Verify GitHub backup
+### Resume Authentication Development
 
-Resume Database Development:
+STEP 7.10 - Dashboard Foundation Completion
 
-9. Resume STEP 7.4
-10. Verify actual Supabase connectivity
-11. Create user profiles table
-12. Configure database grants
-13. Configure Row Level Security
-14. Implement real account registration
-15. Implement email verification
-16. Implement real account login
-17. Implement session management
-18. Implement remember me behavior
-19. Protect authenticated routes
-20. Create reset password page
-21. Implement real password reset
-22. Implement logout
-23. Complete authentication security testing
-24. Create user dashboard
-25. Create account book interface
-26. Develop core accounting features
+- Complete dashboard visual design
+- Implement three-language dashboard support
+- Implement automatic login redirect
+- Complete dashboard navigation foundation
 
-Deferred Tasks:
+STEP 7.11 - Logout
+
+- Implement secure logout
+- Verify session cleanup
+- Verify protected route rejection after logout
+
+STEP 7.12 - Password Recovery
+
+- Connect forgot password to Supabase
+- Implement recovery email
+- Create reset password page
+- Verify password recovery security
+
+STEP 7.13 - Remember Me
+
+- Define session persistence behavior
+- Implement remember me functionality
+- Verify selected session behavior
+
+STEP 7.14 - Google OAuth
+
+- Configure Google authentication
+- Configure callback URLs
+- Implement Google login
+- Verify Google authentication security
+
+STEP 7.15 - Email OTP
+
+- Implement six-digit email login code
+- Implement code verification
+- Implement resend restrictions
+- Verify expiration and rate limits
+
+STEP 7.16 - Account Linking
+
+- Implement verified account linking
+- Prevent duplicate accounts
+- Verify account linking security
+
+STEP 7.17 - Complete Account Security Testing
+
+- Verify authorized profile updates
+- Verify direct API permissions
+- Verify logout behavior
+- Verify session expiration
+- Verify session revocation
+- Verify password recovery
+- Verify Google OAuth
+- Verify Email OTP
+- Verify account linking
+- Complete authentication regression testing
+
+### After Authentication Development
+
+- Begin Phase 4 - Core Accounting
+- Create account book database structure
+- Create income and expense database structure
+- Implement daily financial calculations
+- Implement daily settlement
+- Implement transaction edit history
+- Implement automatic account locking
+- Implement historical adjustments
+
+### Deferred Tasks
 
 - Complete mobile interface testing
 - Complete real-device compatibility testing
+- Complete cross-device email verification testing
+- Complete cross-device language synchronization
+- Complete advanced security development
+- Complete penetration testing
+- Complete legal and privacy compliance review
+
+---
+
+## Final Development Strategy
+
+1. Complete core application features.
+2. Complete business and reporting features.
+3. Complete platform administration.
+4. Complete advanced security systems.
+5. Complete database and receipt backups.
+6. Complete security monitoring and emergency controls.
+7. Perform authorized penetration testing.
+8. Repair discovered security vulnerabilities.
+9. Repeat security and regression testing.
+10. Complete legal and privacy compliance review.
+11. Complete production readiness review.
+12. Approve public launch.
+13. Monitor production operations.
+14. Perform regular security maintenance.
+15. Expand professional support according to risk and revenue.
+
+Essential security must remain part of every
+development phase.
+
+No public launch before security and applicable
+compliance requirements are satisfied.
 
 ---
 

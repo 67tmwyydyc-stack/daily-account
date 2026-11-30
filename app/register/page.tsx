@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Wallet,
@@ -16,11 +16,13 @@ import {
   ShieldCheck,
   XCircle,
   AlertCircle,
+  LoaderCircle,
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
+import { createClient } from "@/lib/supabase/client";
 
 const translations = {
   en: {
@@ -45,6 +47,7 @@ const translations = {
     rule4: "Contains a special character",
     agree: "I agree to the Terms of Service and Privacy Policy.",
     register: "Create Account",
+    registering: "Creating your account...",
     haveAccount: "Already have an account?",
     login: "Sign In",
     headline: "Start your journey to better finances.",
@@ -61,8 +64,16 @@ const translations = {
     shortPassword: "Password must contain at least 8 characters.",
     mismatch: "Passwords do not match.",
     agreeError: "Please accept the terms to continue.",
+    weakPassword: "Please choose a stronger password.",
+    rateLimit: "Too many requests. Please try again later.",
+    registrationFailed:
+      "Unable to complete registration. Please try again later.",
+    registrationDisabled:
+      "Registration is currently unavailable.",
     notice:
-      "Form validation successful. Registration is not connected yet.",
+      "Registration request received. Please check your email for verification instructions. If you already have an account, please sign in.",
+    accountCreated:
+      "Your account has been created successfully.",
     termsNotice:
       "Draft agreement only. Legal documents will be available before launch.",
     show: "Show password",
@@ -92,6 +103,7 @@ const translations = {
     rule4: "包含特殊符号",
     agree: "我同意服务条款及隐私政策。",
     register: "创建账号",
+    registering: "正在创建账号...",
     haveAccount: "已经拥有账号？",
     login: "立即登录",
     headline: "开启更轻松的财务管理之旅。",
@@ -108,7 +120,13 @@ const translations = {
     shortPassword: "密码必须至少包含8个字符。",
     mismatch: "两次输入的密码不一致。",
     agreeError: "请先同意服务条款。",
-    notice: "表单验证成功，注册系统尚未连接。",
+    weakPassword: "请设置一个更安全的密码。",
+    rateLimit: "操作过于频繁，请稍后再试。",
+    registrationFailed: "暂时无法完成注册，请稍后再试。",
+    registrationDisabled: "目前暂时无法注册新账号。",
+    notice:
+      "注册请求已提交，请检查电子邮箱中的验证指引。如果您已经拥有账号，请直接登录。",
+    accountCreated: "您的账号已成功创建。",
     termsNotice:
       "目前仅为测试条款，正式法律文件将在上线前提供。",
     show: "显示密码",
@@ -138,6 +156,7 @@ const translations = {
     rule4: "Mengandungi aksara khas",
     agree: "Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi.",
     register: "Daftar Akaun",
+    registering: "Sedang mencipta akaun...",
     haveAccount: "Sudah mempunyai akaun?",
     login: "Log Masuk",
     headline: "Mulakan perjalanan kewangan yang lebih baik.",
@@ -155,8 +174,15 @@ const translations = {
       "Kata laluan mesti mempunyai sekurang-kurangnya 8 aksara.",
     mismatch: "Kata laluan tidak sepadan.",
     agreeError: "Sila bersetuju dengan terma untuk meneruskan.",
+    weakPassword: "Sila pilih kata laluan yang lebih kukuh.",
+    rateLimit: "Terlalu banyak permintaan. Sila cuba lagi kemudian.",
+    registrationFailed:
+      "Pendaftaran tidak dapat diselesaikan. Sila cuba lagi kemudian.",
+    registrationDisabled:
+      "Pendaftaran tidak tersedia buat masa ini.",
     notice:
-      "Pengesahan borang berjaya. Sistem pendaftaran belum disambungkan.",
+      "Permintaan pendaftaran diterima. Sila semak e-mel anda untuk arahan pengesahan. Jika anda sudah mempunyai akaun, sila log masuk.",
+    accountCreated: "Akaun anda telah berjaya dicipta.",
     termsNotice:
       "Terma percubaan sahaja. Dokumen rasmi akan disediakan sebelum pelancaran.",
     show: "Tunjukkan kata laluan",
@@ -170,7 +196,12 @@ type MessageKey =
   | "shortPassword"
   | "mismatch"
   | "agreeError"
-  | "notice";
+  | "weakPassword"
+  | "rateLimit"
+  | "registrationFailed"
+  | "registrationDisabled"
+  | "notice"
+  | "accountCreated";
 
 type EmailError =
   | "requiredEmail"
@@ -189,6 +220,10 @@ export default function RegisterPage() {
     useState(false);
 
   const [agreed, setAgreed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [completed, setCompleted] = useState(false);
+
+  const submitting = useRef(false);
 
   const [message, setMessage] =
     useState<MessageKey | null>(null);
@@ -199,7 +234,9 @@ export default function RegisterPage() {
   const t = translations[language];
 
   const isError =
-    message !== null && message !== "notice";
+    message !== null &&
+    message !== "notice" &&
+    message !== "accountCreated";
 
   const passwordRules = [
     {
@@ -238,15 +275,22 @@ export default function RegisterPage() {
         ? "bg-amber-500"
         : "bg-green-600";
 
-  function handleRegister(e: FormEvent<HTMLFormElement>) {
+  async function handleRegister(
+    e: FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
+
+    if (submitting.current || completed) {
+      return;
+    }
 
     setMessage(null);
     setEmailError(null);
 
+    const cleanName = name.trim();
     const cleanEmail = normalizeEmail(email);
 
-    if (!name.trim()) {
+    if (!cleanName) {
       setMessage("invalidName");
       return;
     }
@@ -276,20 +320,83 @@ export default function RegisterPage() {
       return;
     }
 
-    setName(name.trim());
-    setEmail(cleanEmail);
-    setMessage("notice");
+    submitting.current = true;
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            full_name: cleanName,
+            preferred_language: language,
+          },
+        },
+      });
+
+      if (error) {
+        if (
+          error.status === 429 ||
+          error.code === "over_email_send_rate_limit" ||
+          error.code === "over_request_rate_limit"
+        ) {
+          setMessage("rateLimit");
+        } else if (error.code === "weak_password") {
+          setMessage("weakPassword");
+        } else if (error.code === "signup_disabled") {
+          setMessage("registrationDisabled");
+        } else if (error.code === "email_address_invalid") {
+          setEmailError("invalidEmail");
+        } else if (
+          error.code === "user_already_exists" ||
+          error.code === "email_exists"
+        ) {
+          setMessage("notice");
+          setPassword("");
+          setConfirmPassword("");
+          setShowPassword(false);
+          setShowConfirmPassword(false);
+          setCompleted(true);
+        } else {
+          setMessage("registrationFailed");
+        }
+
+        return;
+      }
+
+      setName(cleanName);
+      setEmail(cleanEmail);
+      setPassword("");
+      setConfirmPassword("");
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+      setCompleted(true);
+
+      if (data.session) {
+        setMessage("accountCreated");
+      } else {
+        setMessage("notice");
+      }
+    } catch {
+      setMessage("registrationFailed");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
   }
 
   const inputClass =
-    "h-14 w-full rounded-xl border border-[#DDE5DB] bg-white pl-12 pr-4 text-sm outline-none transition focus:border-[#51856A] focus:ring-2 focus:ring-[#51856A]/15";
+    "h-14 w-full rounded-xl border border-[#DDE5DB] bg-white pl-12 pr-4 text-sm outline-none transition focus:border-[#51856A] focus:ring-2 focus:ring-[#51856A]/15 disabled:cursor-not-allowed disabled:opacity-70";
 
   const iconClass =
     "absolute left-4 top-1/2 -translate-y-1/2 text-[#819187]";
 
   return (
     <main className="min-h-screen bg-[#F7F8F3] text-[#173D30]">
-
       <div className="grid min-h-screen lg:grid-cols-2">
 
         {/* Left Brand Panel */}
@@ -323,7 +430,6 @@ export default function RegisterPage() {
             </p>
 
             <div className="mt-10 space-y-5">
-
               {[
                 t.feature1,
                 t.feature2,
@@ -344,7 +450,6 @@ export default function RegisterPage() {
                   </span>
                 </div>
               ))}
-
             </div>
 
           </div>
@@ -394,333 +499,352 @@ export default function RegisterPage() {
               <form
                 onSubmit={handleRegister}
                 noValidate
+                aria-busy={loading}
                 className="mt-8 space-y-5"
               >
 
-                {/* Full Name */}
-                <div>
+                <fieldset
+                  disabled={loading || completed}
+                  className="min-w-0 space-y-5"
+                >
 
-                  <label
-                    htmlFor="name"
-                    className="mb-2 block text-sm font-semibold"
-                  >
-                    {t.name}
-                  </label>
+                  {/* Full Name */}
+                  <div>
 
-                  <div className="relative">
-
-                    <UserRound
-                      size={20}
-                      className={iconClass}
-                    />
-
-                    <input
-                      id="name"
-                      type="text"
-                      autoComplete="name"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        setMessage(null);
-                      }}
-                      placeholder={t.namePlaceholder}
-                      required
-                      maxLength={100}
-                      className={inputClass}
-                    />
-
-                  </div>
-
-                </div>
-
-                {/* Email */}
-                <div>
-
-                  <label
-                    htmlFor="email"
-                    className="mb-2 block text-sm font-semibold"
-                  >
-                    {t.email}
-                  </label>
-
-                  <div className="relative">
-
-                    <Mail
-                      size={20}
-                      className={`absolute left-4 top-1/2 -translate-y-1/2 ${
-                        emailError
-                          ? "text-red-500"
-                          : "text-[#819187]"
-                      }`}
-                    />
-
-                    <input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        setEmailError(null);
-                        setMessage(null);
-                      }}
-                      placeholder={t.emailPlaceholder}
-                      required
-                      maxLength={254}
-                      aria-invalid={emailError !== null}
-                      aria-describedby={
-                        emailError ? "email-error" : undefined
-                      }
-                      className={`h-14 w-full rounded-xl border bg-white pl-12 pr-4 text-sm outline-none transition focus:ring-2 ${
-                        emailError
-                          ? "border-red-400 focus:border-red-500 focus:ring-red-500/15"
-                          : "border-[#DDE5DB] focus:border-[#51856A] focus:ring-[#51856A]/15"
-                      }`}
-                    />
-
-                  </div>
-
-                  {/* Email Error */}
-                  {emailError && (
-                    <div
-                      id="email-error"
-                      role="alert"
-                      className="mt-2 flex items-start gap-2 text-xs text-red-600"
+                    <label
+                      htmlFor="name"
+                      className="mb-2 block text-sm font-semibold"
                     >
-                      <AlertCircle
-                        size={16}
-                        className="shrink-0"
+                      {t.name}
+                    </label>
+
+                    <div className="relative">
+
+                      <UserRound
+                        size={20}
+                        className={iconClass}
                       />
 
-                      <span>{t[emailError]}</span>
-                    </div>
-                  )}
-
-                </div>
-
-                {/* Password */}
-                <div>
-
-                  <label
-                    htmlFor="password"
-                    className="mb-2 block text-sm font-semibold"
-                  >
-                    {t.password}
-                  </label>
-
-                  <div className="relative">
-
-                    <LockKeyhole
-                      size={20}
-                      className={iconClass}
-                    />
-
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        setMessage(null);
-                      }}
-                      placeholder={t.passwordPlaceholder}
-                      required
-                      className={`${inputClass} pr-12`}
-                    />
-
-                    <button
-                      type="button"
-                      aria-label={showPassword ? t.hide : t.show}
-                      aria-pressed={showPassword}
-                      onClick={() =>
-                        setShowPassword(!showPassword)
-                      }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
-                    >
-                      {showPassword ? (
-                        <EyeOff size={20} />
-                      ) : (
-                        <Eye size={20} />
-                      )}
-                    </button>
-
-                  </div>
-
-                  {/* Password Strength */}
-                  {password.length > 0 && (
-
-                    <div className="mt-4">
-
-                      <div className="mb-2 flex justify-between text-xs">
-
-                        <span className="text-[#68786F]">
-                          {t.strength}
-                        </span>
-
-                        <span className="font-semibold">
-                          {strengthLabel}
-                        </span>
-
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-2">
-
-                        {[1, 2, 3, 4].map((level) => (
-                          <div
-                            key={level}
-                            className={`h-1.5 rounded-full ${
-                              level <= Math.max(1, strength)
-                                ? strengthColor
-                                : "bg-[#DDE5DB]"
-                            }`}
-                          />
-                        ))}
-
-                      </div>
-
-                      <div className="mt-3 space-y-2">
-
-                        {passwordRules.map((rule) => (
-                          <div
-                            key={rule.label}
-                            className="flex items-center gap-2 text-xs"
-                          >
-
-                            {rule.passed ? (
-                              <CheckCircle2
-                                size={15}
-                                className="shrink-0 text-green-600"
-                              />
-                            ) : (
-                              <XCircle
-                                size={15}
-                                className="shrink-0 text-[#A0ADA3]"
-                              />
-                            )}
-
-                            <span
-                              className={
-                                rule.passed
-                                  ? "text-green-700"
-                                  : "text-[#68786F]"
-                              }
-                            >
-                              {rule.label}
-                            </span>
-
-                          </div>
-                        ))}
-
-                      </div>
+                      <input
+                        id="name"
+                        type="text"
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          setMessage(null);
+                        }}
+                        placeholder={t.namePlaceholder}
+                        required
+                        maxLength={100}
+                        className={inputClass}
+                      />
 
                     </div>
 
-                  )}
-
-                </div>
-
-                {/* Confirm Password */}
-                <div>
-
-                  <label
-                    htmlFor="confirmPassword"
-                    className="mb-2 block text-sm font-semibold"
-                  >
-                    {t.confirm}
-                  </label>
-
-                  <div className="relative">
-
-                    <LockKeyhole
-                      size={20}
-                      className={iconClass}
-                    />
-
-                    <input
-                      id="confirmPassword"
-                      type={
-                        showConfirmPassword ? "text" : "password"
-                      }
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        setMessage(null);
-                      }}
-                      placeholder={t.confirmPlaceholder}
-                      required
-                      className={`${inputClass} pr-12`}
-                    />
-
-                    <button
-                      type="button"
-                      aria-label={
-                        showConfirmPassword ? t.hide : t.show
-                      }
-                      aria-pressed={showConfirmPassword}
-                      onClick={() =>
-                        setShowConfirmPassword(!showConfirmPassword)
-                      }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff size={20} />
-                      ) : (
-                        <Eye size={20} />
-                      )}
-                    </button>
-
                   </div>
 
-                  {confirmPassword.length > 0 &&
-                    password !== confirmPassword && (
-                      <p className="mt-2 text-xs text-red-600">
-                        {t.mismatch}
-                      </p>
+                  {/* Email */}
+                  <div>
+
+                    <label
+                      htmlFor="email"
+                      className="mb-2 block text-sm font-semibold"
+                    >
+                      {t.email}
+                    </label>
+
+                    <div className="relative">
+
+                      <Mail
+                        size={20}
+                        className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+                          emailError
+                            ? "text-red-500"
+                            : "text-[#819187]"
+                        }`}
+                      />
+
+                      <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setEmailError(null);
+                          setMessage(null);
+                        }}
+                        placeholder={t.emailPlaceholder}
+                        required
+                        maxLength={254}
+                        aria-invalid={emailError !== null}
+                        aria-describedby={
+                          emailError ? "email-error" : undefined
+                        }
+                        className={`h-14 w-full rounded-xl border bg-white pl-12 pr-4 text-sm outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-70 ${
+                          emailError
+                            ? "border-red-400 focus:border-red-500 focus:ring-red-500/15"
+                            : "border-[#DDE5DB] focus:border-[#51856A] focus:ring-[#51856A]/15"
+                        }`}
+                      />
+
+                    </div>
+
+                    {emailError && (
+                      <div
+                        id="email-error"
+                        role="alert"
+                        className="mt-2 flex items-start gap-2 text-xs text-red-600"
+                      >
+                        <AlertCircle
+                          size={16}
+                          className="shrink-0"
+                        />
+
+                        <span>{t[emailError]}</span>
+                      </div>
                     )}
 
-                </div>
+                  </div>
 
-                {/* Terms Agreement */}
-                <div>
+                  {/* Password */}
+                  <div>
 
-                  <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[#68786F]">
+                    <label
+                      htmlFor="password"
+                      className="mb-2 block text-sm font-semibold"
+                    >
+                      {t.password}
+                    </label>
 
-                    <input
-                      type="checkbox"
-                      checked={agreed}
-                      onChange={(e) => {
-                        setAgreed(e.target.checked);
-                        setMessage(null);
-                      }}
-                      className="mt-1 h-4 w-4 shrink-0 accent-[#174D3B]"
-                    />
+                    <div className="relative">
 
-                    <span>{t.agree}</span>
+                      <LockKeyhole
+                        size={20}
+                        className={iconClass}
+                      />
 
-                  </label>
+                      <input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setMessage(null);
+                        }}
+                        placeholder={t.passwordPlaceholder}
+                        required
+                        className={`${inputClass} pr-12`}
+                      />
 
-                  <p className="mt-2 pl-7 text-xs text-[#87948B]">
-                    {t.termsNotice}
-                  </p>
+                      <button
+                        type="button"
+                        aria-label={showPassword ? t.hide : t.show}
+                        aria-pressed={showPassword}
+                        onClick={() =>
+                          setShowPassword(!showPassword)
+                        }
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={20} />
+                        ) : (
+                          <Eye size={20} />
+                        )}
+                      </button>
 
-                </div>
+                    </div>
+
+                    {/* Password Strength */}
+                    {password.length > 0 && (
+                      <div className="mt-4">
+
+                        <div className="mb-2 flex justify-between text-xs">
+
+                          <span className="text-[#68786F]">
+                            {t.strength}
+                          </span>
+
+                          <span className="font-semibold">
+                            {strengthLabel}
+                          </span>
+
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2">
+
+                          {[1, 2, 3, 4].map((level) => (
+                            <div
+                              key={level}
+                              className={`h-1.5 rounded-full ${
+                                level <= Math.max(1, strength)
+                                  ? strengthColor
+                                  : "bg-[#DDE5DB]"
+                              }`}
+                            />
+                          ))}
+
+                        </div>
+
+                        <div className="mt-3 space-y-2">
+
+                          {passwordRules.map((rule) => (
+                            <div
+                              key={rule.label}
+                              className="flex items-center gap-2 text-xs"
+                            >
+
+                              {rule.passed ? (
+                                <CheckCircle2
+                                  size={15}
+                                  className="shrink-0 text-green-600"
+                                />
+                              ) : (
+                                <XCircle
+                                  size={15}
+                                  className="shrink-0 text-[#A0ADA3]"
+                                />
+                              )}
+
+                              <span
+                                className={
+                                  rule.passed
+                                    ? "text-green-700"
+                                    : "text-[#68786F]"
+                                }
+                              >
+                                {rule.label}
+                              </span>
+
+                            </div>
+                          ))}
+
+                        </div>
+
+                      </div>
+                    )}
+
+                  </div>
+
+                  {/* Confirm Password */}
+                  <div>
+
+                    <label
+                      htmlFor="confirmPassword"
+                      className="mb-2 block text-sm font-semibold"
+                    >
+                      {t.confirm}
+                    </label>
+
+                    <div className="relative">
+
+                      <LockKeyhole
+                        size={20}
+                        className={iconClass}
+                      />
+
+                      <input
+                        id="confirmPassword"
+                        type={
+                          showConfirmPassword ? "text" : "password"
+                        }
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          setMessage(null);
+                        }}
+                        placeholder={t.confirmPlaceholder}
+                        required
+                        className={`${inputClass} pr-12`}
+                      />
+
+                      <button
+                        type="button"
+                        aria-label={
+                          showConfirmPassword ? t.hide : t.show
+                        }
+                        aria-pressed={showConfirmPassword}
+                        onClick={() =>
+                          setShowConfirmPassword(!showConfirmPassword)
+                        }
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#819187] hover:text-[#174D3B]"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff size={20} />
+                        ) : (
+                          <Eye size={20} />
+                        )}
+                      </button>
+
+                    </div>
+
+                    {confirmPassword.length > 0 &&
+                      password !== confirmPassword && (
+                        <p className="mt-2 text-xs text-red-600">
+                          {t.mismatch}
+                        </p>
+                      )}
+
+                  </div>
+
+                  {/* Terms Agreement */}
+                  <div>
+
+                    <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[#68786F]">
+
+                      <input
+                        type="checkbox"
+                        checked={agreed}
+                        onChange={(e) => {
+                          setAgreed(e.target.checked);
+                          setMessage(null);
+                        }}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#174D3B]"
+                      />
+
+                      <span>{t.agree}</span>
+
+                    </label>
+
+                    <p className="mt-2 pl-7 text-xs text-[#87948B]">
+                      {t.termsNotice}
+                    </p>
+
+                  </div>
+
+                </fieldset>
 
                 {/* Register Button */}
-                <button
-                  type="submit"
-                  className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#174D3B] font-semibold text-white transition hover:bg-[#21664E] active:scale-[0.99]"
-                >
-                  {t.register}
-                  <ArrowRight size={20} />
-                </button>
+                {!completed && (
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#174D3B] font-semibold text-white transition hover:bg-[#21664E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <>
+                        <LoaderCircle
+                          size={20}
+                          className="animate-spin"
+                        />
+                        {t.registering}
+                      </>
+                    ) : (
+                      <>
+                        {t.register}
+                        <ArrowRight size={20} />
+                      </>
+                    )}
+                  </button>
+                )}
 
-                {/* Validation Message */}
+                {/* Registration Message */}
                 {message && (
-
                   <div
                     role={isError ? "alert" : "status"}
                     className={`rounded-xl border p-4 text-center text-sm ${
@@ -729,9 +853,18 @@ export default function RegisterPage() {
                         : "border-green-200 bg-green-50 text-green-800"
                     }`}
                   >
-                    {t[message]}
-                  </div>
 
+                    <div className="mb-2 flex justify-center">
+                      {isError ? (
+                        <AlertCircle size={24} />
+                      ) : (
+                        <CheckCircle2 size={28} />
+                      )}
+                    </div>
+
+                    {t[message]}
+
+                  </div>
                 )}
 
               </form>
@@ -762,7 +895,6 @@ export default function RegisterPage() {
         </section>
 
       </div>
-
     </main>
   );
 }
