@@ -71,8 +71,8 @@ const translations = {
     rateLimit: "Too many requests. Please try again later.",
     loginFailed: "Unable to sign in. Please try again later.",
     loginSuccess: "You have successfully signed in.",
-    dashboardPending:
-      "Your login is successful. The dashboard is currently under development.",
+    redirecting: "Redirecting to your dashboard...",
+    continueToDashboard: "Continue to Dashboard",
     rememberPending:
       "Custom remember-me settings are not available yet.",
   },
@@ -115,8 +115,8 @@ const translations = {
     rateLimit: "操作过于频繁，请稍后再试。",
     loginFailed: "暂时无法登录，请稍后再试。",
     loginSuccess: "您已成功登录账号。",
-    dashboardPending:
-      "登录成功，财务管理后台目前正在开发中。",
+    redirecting: "正在进入财务管理后台...",
+    continueToDashboard: "进入管理后台",
     rememberPending: "自定义保持登录功能尚未开放。",
   },
 
@@ -161,8 +161,8 @@ const translations = {
     loginFailed:
       "Tidak dapat log masuk. Sila cuba lagi kemudian.",
     loginSuccess: "Anda telah berjaya log masuk.",
-    dashboardPending:
-      "Log masuk berjaya. Papan pemuka sedang dibangunkan.",
+    redirecting: "Sedang membuka papan pemuka anda...",
+    continueToDashboard: "Teruskan ke Papan Pemuka",
     rememberPending:
       "Tetapan ingat saya belum tersedia.",
   },
@@ -348,13 +348,19 @@ export default function LoginPage() {
         return;
       }
 
+      // Authentication successful.
       setEmail(cleanEmail);
       setPassword("");
       setShowPassword(false);
       setCompleted(true);
       setMessage("loginSuccess");
 
+      // Start a fresh request to the protected dashboard.
+      // Replace the login page in browser history.
+      window.location.replace("/dashboard");
+
     } catch {
+      setCompleted(false);
       setMessage("loginFailed");
     } finally {
       submitting.current = false;
@@ -368,6 +374,7 @@ export default function LoginPage() {
       <div className="grid min-h-screen lg:grid-cols-2">
 
         {/* Left Brand Panel */}
+
         <section className="relative hidden overflow-hidden bg-[#174D3B] p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
 
           <div className="pointer-events-none absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full border border-white/10" />
@@ -434,9 +441,11 @@ export default function LoginPage() {
         </section>
 
         {/* Right Login Panel */}
+
         <section className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-16">
 
           {/* Top Navigation */}
+
           <div className="flex flex-wrap items-center justify-between gap-4">
 
             <Link
@@ -456,6 +465,7 @@ export default function LoginPage() {
           </div>
 
           {/* Login Form */}
+
           <div className="flex flex-1 items-center justify-center py-12">
 
             <div className="w-full max-w-md">
@@ -473,6 +483,7 @@ export default function LoginPage() {
               </p>
 
               {/* Email Verification Status */}
+
               {!completed && (
                 <Suspense fallback={null}>
                   <VerificationMessage />
@@ -482,7 +493,7 @@ export default function LoginPage() {
               <form
                 onSubmit={handleLogin}
                 noValidate
-                aria-busy={loading}
+                aria-busy={loading || completed}
                 className="mt-9 space-y-6"
               >
 
@@ -492,6 +503,7 @@ export default function LoginPage() {
                 >
 
                   {/* Email */}
+
                   <div>
 
                     <label
@@ -543,6 +555,7 @@ export default function LoginPage() {
                     </div>
 
                     {/* Email Error */}
+
                     {emailError && (
                       <div
                         id="email-error"
@@ -561,6 +574,7 @@ export default function LoginPage() {
                   </div>
 
                   {/* Password */}
+
                   <div>
 
                     <label
@@ -633,6 +647,7 @@ export default function LoginPage() {
                     </div>
 
                     {/* Password Error */}
+
                     {passwordError && (
                       <div
                         id="password-error"
@@ -651,6 +666,7 @@ export default function LoginPage() {
                   </div>
 
                   {/* Remember Me and Forgot Password */}
+
                   <div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -689,6 +705,7 @@ export default function LoginPage() {
                 </fieldset>
 
                 {/* Login Button */}
+
                 {!completed && (
                   <button
                     type="submit"
@@ -715,6 +732,7 @@ export default function LoginPage() {
                 )}
 
                 {/* Login Result */}
+
                 {message && (
                   <div
                     role={isError ? "alert" : "status"}
@@ -740,9 +758,29 @@ export default function LoginPage() {
                     </p>
 
                     {message === "loginSuccess" && (
-                      <p className="mt-2 text-xs leading-relaxed">
-                        {t.dashboardPending}
-                      </p>
+                      <>
+
+                        <div className="mt-3 flex items-center justify-center gap-2">
+
+                          <LoaderCircle
+                            size={16}
+                            className="animate-spin"
+                          />
+
+                          <p className="text-xs leading-relaxed">
+                            {t.redirecting}
+                          </p>
+
+                        </div>
+
+                        <a
+                          href="/dashboard"
+                          className="mt-4 inline-block text-sm font-semibold text-[#174D3B] hover:underline"
+                        >
+                          {t.continueToDashboard}
+                        </a>
+
+                      </>
                     )}
 
                   </div>
@@ -751,6 +789,7 @@ export default function LoginPage() {
               </form>
 
               {/* Register Link */}
+
               {!completed && (
                 <div className="mt-8 border-t border-[#DDE5DB] pt-7 text-center text-sm text-[#68786F]">
 
@@ -771,6 +810,7 @@ export default function LoginPage() {
           </div>
 
           {/* Footer */}
+
           <footer className="pb-3 text-center text-xs text-[#87948B]">
             © 2026 Daily Account. {t.copyright}
           </footer>
