@@ -28,7 +28,7 @@ import {
 import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, setRememberMePreference, getRememberMePreference } from "@/lib/supabase/client";
 
 const translations = {
   en: {
@@ -74,7 +74,7 @@ const translations = {
     redirecting: "Redirecting to your dashboard...",
     continueToDashboard: "Continue to Dashboard",
     rememberPending:
-      "Custom remember-me settings are not available yet.",
+      "Stay signed in on this device. Avoid using this option on shared computers.",
   },
 
   zh: {
@@ -117,7 +117,7 @@ const translations = {
     loginSuccess: "您已成功登录账号。",
     redirecting: "正在进入财务管理后台...",
     continueToDashboard: "进入管理后台",
-    rememberPending: "自定义保持登录功能尚未开放。",
+    rememberPending: "在此设备保持登录。公共或共用电脑请勿勾选。",
   },
 
   ms: {
@@ -164,7 +164,7 @@ const translations = {
     redirecting: "Sedang membuka papan pemuka anda...",
     continueToDashboard: "Teruskan ke Papan Pemuka",
     rememberPending:
-      "Tetapan ingat saya belum tersedia.",
+      "Kekal log masuk pada peranti ini. Elakkan pilihan ini pada komputer yang dikongsi.",
   },
 };
 
@@ -254,6 +254,8 @@ export default function LoginPage() {
   const { language } = useLanguage();
 
   const [showPassword, setShowPassword] = useState(false);
+
+  const [rememberMe, setRememberMe] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -313,7 +315,12 @@ export default function LoginPage() {
     submitting.current = true;
     setLoading(true);
 
+    const previousRememberMe = getRememberMePreference();
+
     try {
+
+      setRememberMePreference(rememberMe);
+
       const supabase = createClient();
 
       const { data, error } =
@@ -323,6 +330,7 @@ export default function LoginPage() {
         });
 
       if (error) {
+        setRememberMePreference(previousRememberMe);
         if (
           error.status === 429 ||
           error.code === "over_request_rate_limit"
@@ -344,6 +352,7 @@ export default function LoginPage() {
       }
 
       if (!data.user || !data.session) {
+        setRememberMePreference(previousRememberMe);
         setMessage("loginFailed");
         return;
       }
@@ -360,6 +369,7 @@ export default function LoginPage() {
       window.location.replace("/dashboard");
 
     } catch {
+      setRememberMePreference(previousRememberMe);
       setCompleted(false);
       setMessage("loginFailed");
     } finally {
@@ -671,11 +681,14 @@ export default function LoginPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
 
-                      <label className="flex cursor-not-allowed items-center gap-2 text-[#87948B]">
+                      <label className="flex cursor-pointer items-center gap-2 text-[#68786F]">
 
                         <input
                           type="checkbox"
-                          disabled
+                          checked={rememberMe}
+                          onChange={(e) =>
+                            setRememberMe(e.target.checked)
+                          }
                           aria-describedby="remember-pending"
                           className="h-4 w-4 accent-[#174D3B]"
                         />

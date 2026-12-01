@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -10,7 +9,15 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
-import { createClient } from "@/lib/supabase/client";
+
+import {
+  createClient,
+  clearRememberMePreference,
+} from "@/lib/supabase/client";
+
+// ============================================================
+// Logout Translations
+// ============================================================
 
 const translations = {
   en: {
@@ -35,6 +42,10 @@ const translations = {
   },
 };
 
+// ============================================================
+// Logout Button
+// ============================================================
+
 export default function LogoutButton() {
   const { language } = useLanguage();
 
@@ -46,9 +57,13 @@ export default function LogoutButton() {
   const submitting = useRef(false);
 
   async function handleLogout() {
+    // Prevent duplicate logout requests.
+
     if (submitting.current) {
       return;
     }
+
+    // Ask for confirmation.
 
     const confirmed = window.confirm(t.confirm);
 
@@ -65,6 +80,7 @@ export default function LogoutButton() {
       const supabase = createClient();
 
       // Sign out from the current session only.
+
       const { error: logoutError } =
         await supabase.auth.signOut({
           scope: "local",
@@ -75,7 +91,12 @@ export default function LogoutButton() {
         return;
       }
 
-      // Start a fresh request after signing out.
+      // Clear Remember Me after successful logout.
+
+      clearRememberMePreference();
+
+      // Replace the current browser history entry.
+
       window.location.replace("/login");
 
     } catch {
