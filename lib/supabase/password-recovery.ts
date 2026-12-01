@@ -1,7 +1,7 @@
-
 import "server-only";
 
 import {
+  createHash,
   createHmac,
   randomBytes,
   timingSafeEqual,
@@ -22,9 +22,13 @@ type RecoveryAuthorization = {
 };
 
 function getRecoverySecret(): string {
-  const secret = process.env.PASSWORD_RECOVERY_SECRET;
+  const secret =
+    process.env.PASSWORD_RECOVERY_SECRET;
 
-  if (!secret || !/^[a-f0-9]{64}$/i.test(secret)) {
+  if (
+    !secret ||
+    !/^[a-f0-9]{64}$/i.test(secret)
+  ) {
     throw new Error(
       "Password recovery secret is missing or invalid."
     );
@@ -42,13 +46,22 @@ function signPayload(payload: string): string {
     .digest("base64url");
 }
 
+function isValidUuid(value: string): boolean {
+  return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+    value
+  );
+}
+
 export function createRecoveryAuthorization(
   userId: string,
   sessionId: string
 ): string {
-  if (!userId || !sessionId) {
+  if (
+    !isValidUuid(userId) ||
+    !isValidUuid(sessionId)
+  ) {
     throw new Error(
-      "Missing recovery authorization identity."
+      "Invalid recovery authorization identity."
     );
   }
 
@@ -73,33 +86,39 @@ export function createRecoveryAuthorization(
   return `${payload}.${signature}`;
 }
 
-export function verifyRecoveryAuthorization(
+export function readRecoveryAuthorization(
   token: string | undefined,
   userId: string,
   sessionId: string
-): boolean {
-  if (!token || !userId || !sessionId) {
-    return false;
-  }
-
-  if (token.length > 4096) {
-    return false;
+): RecoveryAuthorization | null {
+  if (
+    !token ||
+    token.length > 4096 ||
+    !isValidUuid(userId) ||
+    !isValidUuid(sessionId)
+  ) {
+    return null;
   }
 
   try {
     const parts = token.split(".");
 
     if (parts.length !== 2) {
-      return false;
+      return null;
     }
 
     const [payload, signature] = parts;
 
-    if (!payload || !signature) {
-      return false;
+    if (
+      !payload ||
+      !/^[A-Za-z0-9_-]+$/.test(payload) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(signature)
+    ) {
+      return null;
     }
 
-    const expectedSignature = signPayload(payload);
+    const expectedSignature =
+      signPayload(payload);
 
     const receivedBuffer = Buffer.from(
       signature,
@@ -112,68 +131,120 @@ export function verifyRecoveryAuthorization(
     );
 
     if (
-      receivedBuffer.length !== expectedBuffer.length
-    ) {
-      return false;
-    }
-
-    if (
+      receivedBuffer.length !==
+        expectedBuffer.length ||
       !timingSafeEqual(
         receivedBuffer,
         expectedBuffer
       )
     ) {
-      return false;
+      return null;
     }
 
     const authorization = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
+      Buffer.from(
+        payload,
+        "base64url"
+      ).toString("utf8")
     ) as RecoveryAuthorization;
 
     const now = Math.floor(Date.now() / 1000);
 
     if (
-      authorization.purpose !== "password-recovery" ||
+      authorization.purpose !==
+        "password-recovery" ||
       authorization.userId !== userId ||
       authorization.sessionId !== sessionId
     ) {
-      return false;
+      return null;
     }
 
     if (
-      !Number.isSafeInteger(authorization.issuedAt) ||
-      !Number.isSafeInteger(authorization.expiresAt)
+      !Number.isSafeInteger(
+        authorization.issuedAt
+      ) ||
+      !Number.isSafeInteger(
+        authorization.expiresAt
+      )
     ) {
-      return false;
+      return null;
     }
 
     if (
       authorization.issuedAt > now ||
       authorization.expiresAt <= now ||
       authorization.expiresAt -
-        authorization.issuedAt !== RECOVERY_MAX_AGE
+        authorization.issuedAt !==
+        RECOVERY_MAX_AGE
     ) {
-      return false;
+      return null;
     }
 
     if (
       typeof authorization.nonce !== "string" ||
-      !/^[a-f0-9]{64}$/.test(authorization.nonce)
+      !/^[a-f0-9]{64}$/.test(
+        authorization.nonce
+      )
     ) {
-      return false;
+      return null;
     }
 
-    return true;
+    return authorization;
 
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function verifyRecoveryAuthorization(
+  token: string | undefined,
+  userId: string,
+  sessionId: string
+): boolean {
+  return (
+    readRecoveryAuthorization(
+      token,
+      userId,
+      sessionId
+    ) !== null
+  );
+}
+
+export function getRecoveryConsumptionData(
+  token: string | undefined,
+  userId: string,
+  sessionId: string
+) {
+  const authorization =
+    readRecoveryAuthorization(
+      token,
+      userId,
+      sessionId
+    );
+
+  if (!authorization) {
+    return null;
+  }
+
+  const nonceHash = createHash("sha256")
+    .update(authorization.nonce, "utf8")
+    .digest("hex");
+
+  return {
+    nonceHash,
+    userId: authorization.userId,
+    sessionId: authorization.sessionId,
+    expiresAt: new Date(
+      authorization.expiresAt * 1000
+    ).toISOString(),
+  };
 }
 
 export function getRecoveryCookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure:
+      process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
     path: "/",
     maxAge: RECOVERY_MAX_AGE,

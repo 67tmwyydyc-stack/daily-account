@@ -19,7 +19,6 @@ import {
   getRecoveryCookieOptions,
 } from "@/lib/supabase/password-recovery";
 
-export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const { searchParams, origin } =

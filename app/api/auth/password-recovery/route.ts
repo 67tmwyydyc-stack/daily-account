@@ -13,7 +13,6 @@ import {
   getRecoveryRequestCookieOptions,
 } from "@/lib/supabase/recovery-request";
 
-export const runtime = "nodejs";
 
 function jsonResponse(
   body: Record<string, unknown>,
