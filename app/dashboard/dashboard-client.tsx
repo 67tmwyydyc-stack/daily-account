@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -19,6 +18,7 @@ import {
   PiggyBank,
   ArrowLeftRight,
   Clock,
+  ArrowRight,
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
@@ -48,6 +48,21 @@ const languageNames: Record<string, string> = {
   ms: "Bahasa Melayu",
 };
 
+const featureTranslations = {
+  en: {
+    available: "Available",
+    openBooks: "Open Account Books",
+  },
+  zh: {
+    available: "可使用",
+    openBooks: "进入账本",
+  },
+  ms: {
+    available: "Tersedia",
+    openBooks: "Buka Buku Akaun",
+  },
+};
+
 export default function DashboardClient({
   profile,
   email,
@@ -56,6 +71,7 @@ export default function DashboardClient({
   const { language } = useLanguage();
 
   const t = dashboardTranslations[language];
+  const ft = featureTranslations[language];
 
   const accountInformation = [
     {
@@ -86,61 +102,69 @@ export default function DashboardClient({
 
   const workspaceFeatures = [
     {
+      id: "account-books",
       icon: BookOpen,
       title: t.accountBooks,
       description: t.accountBooksDescription,
       iconColor: "text-[#174D3B]",
       iconBackground: "bg-[#E8F2EA]",
+      href: "/account-books",
     },
     {
+      id: "daily-accounting",
       icon: ArrowLeftRight,
       title: t.dailyAccounting,
       description: t.dailyAccountingDescription,
       iconColor: "text-blue-700",
       iconBackground: "bg-blue-50",
+      href: null,
     },
     {
+      id: "receipts",
       icon: Receipt,
       title: t.receipts,
       description: t.receiptsDescription,
       iconColor: "text-amber-700",
       iconBackground: "bg-amber-50",
+      href: null,
     },
     {
+      id: "financial-reports",
       icon: ChartNoAxesCombined,
       title: t.financialReports,
       description: t.financialReportsDescription,
       iconColor: "text-purple-700",
       iconBackground: "bg-purple-50",
+      href: null,
     },
     {
+      id: "transaction-history",
       icon: History,
       title: t.transactionHistory,
       description: t.transactionHistoryDescription,
       iconColor: "text-slate-700",
       iconBackground: "bg-slate-100",
+      href: "/account-books",
     },
     {
+      id: "savings-goals",
       icon: PiggyBank,
       title: t.savingsGoals,
       description: t.savingsGoalsDescription,
       iconColor: "text-rose-700",
       iconBackground: "bg-rose-50",
+      href: null,
     },
   ];
 
   return (
     <main className="min-h-screen bg-[#F7F8F3] text-[#173D30]">
 
-      {/* =========================================
-          HEADER
-      ========================================= */}
+      {/* HEADER */}
 
       <header className="border-b border-[#DDE5DB] bg-white">
 
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-
-          {/* Brand */}
 
           <Link
             href="/"
@@ -154,8 +178,6 @@ export default function DashboardClient({
               Daily Account
             </span>
           </Link>
-
-          {/* Header Controls */}
 
           <div className="flex flex-wrap items-center gap-3">
 
@@ -172,8 +194,6 @@ export default function DashboardClient({
 
             </div>
 
-            {/* Secure Logout */}
-
             <LogoutButton />
 
           </div>
@@ -182,13 +202,9 @@ export default function DashboardClient({
 
       </header>
 
-      {/* =========================================
-          DASHBOARD CONTENT
-      ========================================= */}
+      {/* DASHBOARD CONTENT */}
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-
-        {/* Page Heading */}
 
         <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#68786F]">
 
@@ -211,9 +227,7 @@ export default function DashboardClient({
 
         </p>
 
-        {/* =========================================
-            AUTHENTICATION STATUS
-        ========================================= */}
+        {/* AUTHENTICATION STATUS */}
 
         <section
           role="status"
@@ -243,9 +257,7 @@ export default function DashboardClient({
 
         </section>
 
-        {/* =========================================
-            FINANCIAL WORKSPACE
-        ========================================= */}
+        {/* FINANCIAL WORKSPACE */}
 
         <section className="mt-10">
 
@@ -277,35 +289,35 @@ export default function DashboardClient({
 
           </div>
 
-          {/* Feature Cards */}
+          {/* FEATURE CARDS */}
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
             {workspaceFeatures.map((feature) => {
 
               const Icon = feature.icon;
+              const available = Boolean(feature.href);
 
-              return (
-
-                <article
-                  key={feature.title}
-                  className="flex h-full flex-col rounded-2xl border border-[#DDE5DB] bg-white p-6 shadow-sm"
-                >
-
+              const cardContent = (
+                <>
                   <div className="flex flex-wrap items-start justify-between gap-3">
 
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${feature.iconBackground} ${feature.iconColor}`}
                     >
-
                       <Icon size={25} />
-
                     </div>
 
-                    <span className="rounded-full bg-[#F1F4EF] px-3 py-1 text-xs font-medium text-[#68786F]">
-
-                      {t.comingSoon}
-
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${
+                        available
+                          ? "bg-green-50 text-green-700"
+                          : "bg-[#F1F4EF] text-[#68786F]"
+                      }`}
+                    >
+                      {available
+                        ? ft.available
+                        : t.comingSoon}
                     </span>
 
                   </div>
@@ -322,8 +334,43 @@ export default function DashboardClient({
 
                   </p>
 
-                </article>
+                  {available && (
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#DDE5DB] pt-4 text-sm font-semibold text-[#174D3B]">
 
+                      <span>{ft.openBooks}</span>
+
+                      <ArrowRight
+                        size={18}
+                        className="shrink-0 transition-transform group-hover:translate-x-1"
+                      />
+
+                    </div>
+                  )}
+                </>
+              );
+
+              const cardClass =
+                "flex h-full flex-col rounded-2xl border border-[#DDE5DB] bg-white p-6 shadow-sm";
+
+              if (feature.href) {
+                return (
+                  <Link
+                    key={feature.id}
+                    href={feature.href}
+                    className={`${cardClass} group transition hover:-translate-y-0.5 hover:border-[#51856A] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#174D3B]`}
+                  >
+                    {cardContent}
+                  </Link>
+                );
+              }
+
+              return (
+                <article
+                  key={feature.id}
+                  className={cardClass}
+                >
+                  {cardContent}
+                </article>
               );
 
             })}
@@ -332,9 +379,7 @@ export default function DashboardClient({
 
         </section>
 
-        {/* =========================================
-            ACCOUNT INFORMATION
-        ========================================= */}
+        {/* ACCOUNT INFORMATION */}
 
         <section className="mt-10 rounded-2xl border border-[#DDE5DB] bg-white p-6 sm:p-8">
 
@@ -350,8 +395,6 @@ export default function DashboardClient({
 
           </p>
 
-          {/* Profile Error */}
-
           {profileError && (
 
             <div
@@ -364,8 +407,6 @@ export default function DashboardClient({
             </div>
 
           )}
-
-          {/* Account Information Cards */}
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
@@ -407,9 +448,7 @@ export default function DashboardClient({
 
         </section>
 
-        {/* =========================================
-            FOOTER
-        ========================================= */}
+        {/* FOOTER */}
 
         <footer className="mt-10 border-t border-[#DDE5DB] py-6 text-center text-xs text-[#87948B]">
 

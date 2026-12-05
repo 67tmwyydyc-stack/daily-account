@@ -1,0 +1,223 @@
+import { createClient } from "@/lib/supabase/client";
+
+import {
+  TRANSACTION_TYPES,
+  isValidTransactionAmount,
+  isValidTransactionTitle,
+  isValidTransactionCategory,
+  isValidTransactionNotes,
+  isValidTransactionDate,
+  type AccountTransaction,
+  type CreateTransactionInput,
+  type UpdateTransactionInput,
+} from "./config";
+
+const TRANSACTION_COLUMNS =
+  "id,book_id,created_by,transaction_type,amount,title,category,notes,transaction_date,is_deleted,created_at,updated_at";
+
+function validateId(id: string): void {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    throw new Error("INVALID_ID");
+  }
+}
+
+function validateTransactionInput(
+  input: Partial<CreateTransactionInput>
+): void {
+  if (
+    input.transaction_type !== undefined &&
+    !TRANSACTION_TYPES.includes(input.transaction_type)
+  ) {
+    throw new Error("INVALID_TRANSACTION_TYPE");
+  }
+
+  if (
+    input.amount !== undefined &&
+    !isValidTransactionAmount(input.amount)
+  ) {
+    throw new Error("INVALID_TRANSACTION_AMOUNT");
+  }
+
+  if (
+    input.title !== undefined &&
+    !isValidTransactionTitle(input.title)
+  ) {
+    throw new Error("INVALID_TRANSACTION_TITLE");
+  }
+
+  if (
+    input.category !== undefined &&
+    !isValidTransactionCategory(input.category)
+  ) {
+    throw new Error("INVALID_TRANSACTION_CATEGORY");
+  }
+
+  if (
+    input.notes !== undefined &&
+    !isValidTransactionNotes(input.notes)
+  ) {
+    throw new Error("INVALID_TRANSACTION_NOTES");
+  }
+
+  if (
+    input.transaction_date !== undefined &&
+    !isValidTransactionDate(input.transaction_date)
+  ) {
+    throw new Error("INVALID_TRANSACTION_DATE");
+  }
+}
+
+export async function getTransactions(
+  bookId: string,
+  date: string
+): Promise<AccountTransaction[]> {
+  validateId(bookId);
+
+  if (!isValidTransactionDate(date)) {
+    throw new Error("INVALID_TRANSACTION_DATE");
+  }
+
+  const supabase = createClient();
+
+  const transactions: AccountTransaction[] = [];
+
+  const pageSize = 500;
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("account_transactions")
+      .select(TRANSACTION_COLUMNS)
+      .eq("book_id", bookId)
+      .eq("transaction_date", date)
+      .eq("is_deleted", false)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw new Error("TRANSACTIONS_LOAD_FAILED");
+    }
+
+    const rows = (data ?? []) as AccountTransaction[];
+
+    transactions.push(...rows);
+
+    if (rows.length < pageSize) {
+      break;
+    }
+
+    offset += rows.length;
+  }
+
+  return transactions;
+}
+
+export async function createTransaction(
+  input: CreateTransactionInput
+): Promise<AccountTransaction> {
+  validateId(input.book_id);
+  validateTransactionInput(input);
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("account_transactions")
+    .insert({
+      book_id: input.book_id,
+      transaction_type: input.transaction_type,
+      amount: input.amount,
+      title: input.title.trim(),
+      category: input.category.trim(),
+      notes: input.notes.trim(),
+      transaction_date: input.transaction_date,
+    })
+    .select(TRANSACTION_COLUMNS)
+    .single();
+
+  if (error || !data) {
+    throw new Error("TRANSACTION_CREATE_FAILED");
+  }
+
+  return data as AccountTransaction;
+}
+
+export async function updateTransaction(
+  bookId: string,
+  transactionId: string,
+  input: UpdateTransactionInput
+): Promise<AccountTransaction> {
+  validateId(bookId);
+  validateId(transactionId);
+  validateTransactionInput(input);
+
+  const changes: UpdateTransactionInput = {};
+
+  if (input.transaction_type !== undefined) {
+    changes.transaction_type = input.transaction_type;
+  }
+
+  if (input.amount !== undefined) {
+    changes.amount = input.amount;
+  }
+
+  if (input.title !== undefined) {
+    changes.title = input.title.trim();
+  }
+
+  if (input.category !== undefined) {
+    changes.category = input.category.trim();
+  }
+
+  if (input.notes !== undefined) {
+    changes.notes = input.notes.trim();
+  }
+
+  if (input.transaction_date !== undefined) {
+    changes.transaction_date = input.transaction_date;
+  }
+
+  if (input.is_deleted !== undefined) {
+    if (typeof input.is_deleted !== "boolean") {
+      throw new Error("INVALID_DELETE_STATUS");
+    }
+
+    changes.is_deleted = input.is_deleted;
+  }
+
+  if (Object.keys(changes).length === 0) {
+    throw new Error("NO_TRANSACTION_CHANGES");
+  }
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("account_transactions")
+    .update(changes)
+    .eq("id", transactionId)
+    .eq("book_id", bookId)
+    .eq("is_deleted", false)
+    .select(TRANSACTION_COLUMNS)
+    .single();
+
+  if (error || !data) {
+    throw new Error("TRANSACTION_UPDATE_FAILED");
+  }
+
+  return data as AccountTransaction;
+}
+
+export async function deleteTransaction(
+  bookId: string,
+  transactionId: string
+): Promise<AccountTransaction> {
+  return updateTransaction(
+    bookId,
+    transactionId,
+    {
+      is_deleted: true,
+    }
+  );
+}
