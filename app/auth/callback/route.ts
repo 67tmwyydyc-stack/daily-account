@@ -30,9 +30,14 @@ export async function GET(request: Request) {
   const isPasswordReset =
     next === "/reset-password";
 
+  const isGoogleLogin =
+    next === "/dashboard";
+
   const errorPath = isPasswordReset
     ? "/forgot-password?error=reset_link_invalid"
-    : "/login?error=verification_failed";
+    : isGoogleLogin
+      ? "/login?error=google_login_failed"
+      : "/login?error=verification_failed";
 
   function redirectTo(path: string) {
     const response = NextResponse.redirect(
@@ -257,7 +262,13 @@ export async function GET(request: Request) {
     }
 
     const response = redirectTo(
-      "/login?verified=true"
+      isGoogleLogin
+        ? "/dashboard"
+        : "/login?verified=true"
+    );
+
+    response.cookies.delete(
+      RECOVERY_REQUEST_COOKIE
     );
 
     response.cookies.delete(

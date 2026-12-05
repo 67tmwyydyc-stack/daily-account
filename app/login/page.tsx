@@ -42,6 +42,10 @@ const translations = {
     remember: "Remember me",
     forgot: "Forgot password?",
     login: "Sign In",
+    googleLogin: "Continue with Google",
+    googleSigningIn: "Connecting to Google...",
+    googleLoginFailed: "Google sign-in failed. Please try again.",
+    or: "OR",
     signingIn: "Signing in...",
     noAccount: "Don't have an account?",
     register: "Create an account",
@@ -88,6 +92,10 @@ const translations = {
     remember: "记住我",
     forgot: "忘记密码？",
     login: "登录",
+    googleLogin: "使用 Google 登录",
+    googleSigningIn: "正在连接 Google...",
+    googleLoginFailed: "Google 登录失败，请重试。",
+    or: "或",
     signingIn: "正在登录...",
     noAccount: "还没有账号？",
     register: "立即注册",
@@ -131,6 +139,10 @@ const translations = {
     remember: "Ingat saya",
     forgot: "Lupa kata laluan?",
     login: "Log Masuk",
+    googleLogin: "Teruskan dengan Google",
+    googleSigningIn: "Sedang menyambung ke Google...",
+    googleLoginFailed: "Log masuk Google gagal. Sila cuba lagi.",
+    or: "ATAU",
     signingIn: "Sedang log masuk...",
     noAccount: "Belum mempunyai akaun?",
     register: "Daftar akaun",
@@ -177,7 +189,8 @@ type LoginMessage =
   | "emailNotConfirmed"
   | "rateLimit"
   | "loginFailed"
-  | "loginSuccess";
+  | "loginSuccess"
+  | "googleLoginFailed";
 
 /* Email Verification Message */
 
@@ -192,6 +205,17 @@ function VerificationMessage() {
 
   const verificationSuccess =
     searchParams.get("verified") === "true";
+
+  if (searchParams.get("error") === "google_login_failed") {
+    return (
+      <div
+        role="alert"
+        className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+      >
+        {t.googleLoginFailed}
+      </div>
+    );
+  }
 
   if (verificationFailed) {
     return (
@@ -260,6 +284,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
 
   const submitting = useRef(false);
@@ -277,6 +302,50 @@ export default function LoginPage() {
 
   const isError =
     message !== null && message !== "loginSuccess";
+
+  async function handleGoogleLogin() {
+    if (submitting.current || completed) {
+      return;
+    }
+
+    submitting.current = true;
+    setGoogleLoading(true);
+    setMessage(null);
+    setEmailError(null);
+    setPasswordError(null);
+
+    const previousRememberMe = getRememberMePreference();
+
+    try {
+      setRememberMePreference(rememberMe);
+
+      const supabase = createClient();
+
+      const { data, error } =
+        await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo:
+              `${window.location.origin}/auth/callback?next=/dashboard`,
+            queryParams: {
+              prompt: "select_account",
+            },
+            skipBrowserRedirect: true,
+          },
+        });
+
+      if (error || !data.url) {
+        throw new Error("Google sign-in failed");
+      }
+
+      window.location.assign(data.url);
+    } catch {
+      setRememberMePreference(previousRememberMe);
+      setMessage("googleLoginFailed");
+      setGoogleLoading(false);
+      submitting.current = false;
+    }
+  }
 
   async function handleLogin(
     e: FormEvent<HTMLFormElement>
@@ -503,12 +572,12 @@ export default function LoginPage() {
               <form
                 onSubmit={handleLogin}
                 noValidate
-                aria-busy={loading || completed}
+                aria-busy={loading || googleLoading || completed}
                 className="mt-9 space-y-6"
               >
 
                 <fieldset
-                  disabled={loading || completed}
+                  disabled={loading || googleLoading || completed}
                   className="min-w-0 space-y-6"
                 >
 
@@ -722,7 +791,7 @@ export default function LoginPage() {
                 {!completed && (
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || googleLoading}
                     className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#174D3B] font-semibold text-white transition hover:bg-[#21664E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {loading ? (
@@ -742,6 +811,48 @@ export default function LoginPage() {
                       </>
                     )}
                   </button>
+                )}
+
+                {!completed && (
+                  <>
+                    <div className="flex items-center gap-4">
+                      <div className="h-px flex-1 bg-[#DDE5DB]" />
+                      <span className="text-xs font-medium text-[#87948B]">
+                        {t.or}
+                      </span>
+                      <div className="h-px flex-1 bg-[#DDE5DB]" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGoogleLogin}
+                      disabled={loading || googleLoading}
+                      className="flex h-14 w-full items-center justify-center gap-3 rounded-xl border border-[#DDE5DB] bg-white font-semibold text-[#173D30] transition hover:bg-[#F0F4EF] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {googleLoading ? (
+                        <LoaderCircle
+                          size={20}
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <svg
+                          viewBox="0 0 48 48"
+                          width="22"
+                          height="22"
+                          aria-hidden="true"
+                        >
+                          <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9Z" />
+                          <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.6l-6.6-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z" />
+                          <path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2Z" />
+                          <path fill="#EA4335" d="M24 11.7c3 0 5.6 1 7.7 3l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 14.9l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z" />
+                        </svg>
+                      )}
+
+                      {googleLoading
+                        ? t.googleSigningIn
+                        : t.googleLogin}
+                    </button>
+                  </>
                 )}
 
                 {/* Login Result */}

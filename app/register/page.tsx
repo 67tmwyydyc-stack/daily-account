@@ -22,7 +22,11 @@ import {
 import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 import { isValidEmail, normalizeEmail } from "@/lib/validation";
-import { createClient } from "@/lib/supabase/client";
+import {
+  createClient,
+  setRememberMePreference,
+  getRememberMePreference,
+} from "@/lib/supabase/client";
 
 const translations = {
   en: {
@@ -47,6 +51,10 @@ const translations = {
     rule4: "Contains a special character",
     agree: "I agree to the Terms of Service and Privacy Policy.",
     register: "Create Account",
+    googleRegister: "Sign up with Google",
+    googleConnecting: "Connecting to Google...",
+    googleFailed: "Google sign-up failed. Please try again.",
+    or: "OR",
     registering: "Creating your account...",
     haveAccount: "Already have an account?",
     login: "Sign In",
@@ -103,6 +111,10 @@ const translations = {
     rule4: "包含特殊符号",
     agree: "我同意服务条款及隐私政策。",
     register: "创建账号",
+    googleRegister: "使用 Google 注册",
+    googleConnecting: "正在连接 Google...",
+    googleFailed: "Google 注册失败，请重试。",
+    or: "或",
     registering: "正在创建账号...",
     haveAccount: "已经拥有账号？",
     login: "立即登录",
@@ -156,6 +168,10 @@ const translations = {
     rule4: "Mengandungi aksara khas",
     agree: "Saya bersetuju dengan Terma Perkhidmatan dan Dasar Privasi.",
     register: "Daftar Akaun",
+    googleRegister: "Daftar dengan Google",
+    googleConnecting: "Sedang menyambung ke Google...",
+    googleFailed: "Pendaftaran Google gagal. Sila cuba lagi.",
+    or: "ATAU",
     registering: "Sedang mencipta akaun...",
     haveAccount: "Sudah mempunyai akaun?",
     login: "Log Masuk",
@@ -201,7 +217,8 @@ type MessageKey =
   | "registrationFailed"
   | "registrationDisabled"
   | "notice"
-  | "accountCreated";
+  | "accountCreated"
+  | "googleFailed";
 
 type EmailError =
   | "requiredEmail"
@@ -221,6 +238,7 @@ export default function RegisterPage() {
 
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
 
   const submitting = useRef(false);
@@ -274,6 +292,55 @@ export default function RegisterPage() {
       : strength <= 3
         ? "bg-amber-500"
         : "bg-green-600";
+
+  async function handleGoogleRegister() {
+    if (submitting.current || completed) {
+      return;
+    }
+
+    setMessage(null);
+    setEmailError(null);
+
+    if (!agreed) {
+      setMessage("agreeError");
+      return;
+    }
+
+    submitting.current = true;
+    setGoogleLoading(true);
+
+    const previousRememberMe = getRememberMePreference();
+
+    try {
+      setRememberMePreference(false);
+
+      const supabase = createClient();
+
+      const { data, error } =
+        await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo:
+              `${window.location.origin}/auth/callback?next=/dashboard`,
+            queryParams: {
+              prompt: "select_account",
+            },
+            skipBrowserRedirect: true,
+          },
+        });
+
+      if (error || !data.url) {
+        throw new Error("Google registration failed");
+      }
+
+      window.location.assign(data.url);
+    } catch {
+      setRememberMePreference(previousRememberMe);
+      setMessage("googleFailed");
+      setGoogleLoading(false);
+      submitting.current = false;
+    }
+  }
 
   async function handleRegister(
     e: FormEvent<HTMLFormElement>
@@ -499,12 +566,12 @@ export default function RegisterPage() {
               <form
                 onSubmit={handleRegister}
                 noValidate
-                aria-busy={loading}
+                aria-busy={loading || googleLoading}
                 className="mt-8 space-y-5"
               >
 
                 <fieldset
-                  disabled={loading || completed}
+                  disabled={loading || googleLoading || completed}
                   className="min-w-0 space-y-5"
                 >
 
@@ -823,7 +890,7 @@ export default function RegisterPage() {
                 {!completed && (
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || googleLoading}
                     className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#174D3B] font-semibold text-white transition hover:bg-[#21664E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {loading ? (
@@ -841,6 +908,48 @@ export default function RegisterPage() {
                       </>
                     )}
                   </button>
+                )}
+
+                {!completed && (
+                  <>
+                    <div className="flex items-center gap-4">
+                      <div className="h-px flex-1 bg-[#DDE5DB]" />
+                      <span className="text-xs font-medium text-[#87948B]">
+                        {t.or}
+                      </span>
+                      <div className="h-px flex-1 bg-[#DDE5DB]" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGoogleRegister}
+                      disabled={loading || googleLoading}
+                      className="flex h-14 w-full items-center justify-center gap-3 rounded-xl border border-[#DDE5DB] bg-white font-semibold text-[#173D30] transition hover:bg-[#F0F4EF] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {googleLoading ? (
+                        <LoaderCircle
+                          size={20}
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <svg
+                          viewBox="0 0 48 48"
+                          width="22"
+                          height="22"
+                          aria-hidden="true"
+                        >
+                          <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9Z" />
+                          <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.6l-6.6-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z" />
+                          <path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2Z" />
+                          <path fill="#EA4335" d="M24 11.7c3 0 5.6 1 7.7 3l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 14.9l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z" />
+                        </svg>
+                      )}
+
+                      {googleLoading
+                        ? t.googleConnecting
+                        : t.googleRegister}
+                    </button>
+                  </>
                 )}
 
                 {/* Registration Message */}
