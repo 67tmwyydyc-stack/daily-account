@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
+import AttachmentPanel from "@/components/attachments/attachment-panel";
 
 import {
   getMalaysiaDate,
@@ -77,7 +78,7 @@ const translations = {
     saving: "Saving...",
     refresh: "Refresh",
     attachments: "Receipt Attachments",
-    attachmentHint: "Photo and PDF uploads coming soon.",
+    attachmentHint: "Save the transaction, then select the paperclip icon to manage attachments.",
   },
   zh: {
     title: "每日记账",
@@ -105,7 +106,7 @@ const translations = {
     saving: "正在保存...",
     refresh: "刷新",
     attachments: "账单附件",
-    attachmentHint: "照片及 PDF 上传功能即将开放。",
+    attachmentHint: "\u8BF7\u5148\u4FDD\u5B58\u4EA4\u6613\uFF0C\u518D\u70B9\u51FB\u56DE\u5F62\u9488\u56FE\u6807\u7BA1\u7406\u9644\u4EF6\u3002",
   },
   ms: {
     title: "Akaun Harian",
@@ -133,7 +134,7 @@ const translations = {
     saving: "Sedang menyimpan...",
     refresh: "Muat Semula",
     attachments: "Lampiran Resit",
-    attachmentHint: "Muat naik foto dan PDF akan datang.",
+    attachmentHint: "Simpan transaksi dahulu, kemudian pilih ikon klip kertas untuk mengurus lampiran.",
   },
 };
 
@@ -253,7 +254,54 @@ const categoryLabels: Record<
   },
 };
 
+import {
+  type FundAccount,
+  getAvailableFundAccounts,
+} from "@/lib/fund-accounts/config";
+
+import {
+  getFundAccounts,
+} from "@/lib/fund-accounts/api";
+
+import FundAccountSummary from "@/components/fund-accounts/fund-account-summary";
+
+import FundAccountSnapshot from "@/components/fund-accounts/fund-account-snapshot";
+
+import CreateFundTransfer from "@/components/fund-accounts/create-fund-transfer";
+
+import FundTransferList from "@/components/fund-accounts/fund-transfer-list";
+
+import {
+  getFundAccountTransfers,
+  type FundAccountTransfer,
+} from "@/lib/fund-accounts/transfers";
+
+const fundAccountTranslations = {
+  en: {
+    label: "Fund account",
+    unclassified: "Unclassified",
+    select: "Select a fund account",
+    archived: "Archived",
+    missing: "Unavailable account",
+  },
+  zh: {
+    label: "资金账户",
+    unclassified: "未分类账户",
+    select: "请选择资金账户",
+    archived: "已停用",
+    missing: "无法读取账户",
+  },
+  ms: {
+    label: "Akaun dana",
+    unclassified: "Belum dikategorikan",
+    select: "Pilih akaun dana",
+    archived: "Diarkibkan",
+    missing: "Akaun tidak tersedia",
+  },
+};
+
 type TransactionForm = {
+  fund_account_id: string;
   transaction_type: TransactionType;
   amount: string;
   title: string;
@@ -265,6 +313,7 @@ function emptyForm(
   type: TransactionType
 ): TransactionForm {
   return {
+    fund_account_id: "",
     transaction_type: type,
     amount: "",
     title: "",
@@ -282,6 +331,7 @@ export default function DailyAccountingClient({
 }) {
   const { language } = useLanguage();
   const t = translations[language];
+  const fundText = fundAccountTranslations[language];
 
   const [date, setDate] = useState(initialDate);
 
@@ -299,12 +349,114 @@ export default function DailyAccountingClient({
   const [transactions, setTransactions] =
     useState<AccountTransaction[]>([]);
 
+  const [fundAccounts, setFundAccounts] =
+    useState<FundAccount[]>([]);
+
+  const [fundTransfers, setFundTransfers] =
+    useState<FundAccountTransfer[]>([]);
+
+  const transferBusyRef = useRef(false);
+
+  const [transferBusy, setTransferBusy] =
+    useState(false);
+
+  function handleTransferBusyChange(
+    value: boolean
+  ) {
+    transferBusyRef.current = value;
+    setTransferBusy(value);
+  }
+
+  function handleTransferCreated(
+    transfer: FundAccountTransfer
+  ) {
+    if (
+      transfer.book_id !== bookId ||
+      transfer.transfer_date !== date ||
+      transfer.is_deleted
+    ) {
+      return;
+    }
+
+    setFundTransfers((current) => [
+      transfer,
+      ...current.filter(
+        (item) => item.id !== transfer.id
+      ),
+    ]);
+  }
+
+  function handleTransferDeleted(
+    transfer: FundAccountTransfer
+  ) {
+    if (
+      transfer.book_id !== bookId ||
+      transfer.transfer_date !== date ||
+      !transfer.is_deleted
+    ) {
+      return;
+    }
+
+    setFundTransfers((current) =>
+      current.filter(
+        (item) => item.id !== transfer.id
+      )
+    );
+  }
+
+  const availableFundAccounts =
+    getAvailableFundAccounts(fundAccounts, date);
+
+  function handleFundAccountChanged(
+    account: FundAccount
+  ) {
+    if (account.book_id !== bookId) return;
+
+    setFundAccounts((current) => [
+      ...current.filter(
+        (item) => item.id !== account.id
+      ),
+      account,
+    ]);
+  }
+
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reload, setReload] = useState(0);
 
   const [busy, setBusy] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+
+  const [attachmentId, setAttachmentId] =
+    useState<string | null>(null);
+
+  const attachmentDialogRef =
+    useRef<HTMLDialogElement>(null);
+
+  const attachmentBusyRef = useRef(false);
+
+  const [attachmentBusy, setAttachmentBusy] =
+    useState(false);
+
+  useEffect(() => {
+    const dialog = attachmentDialogRef.current;
+
+    if (!dialog) return;
+
+    if (attachmentId && !dialog.open) {
+      dialog.showModal();
+    }
+
+    if (!attachmentId && dialog.open) {
+      dialog.close();
+    }
+  }, [attachmentId]);
+
+  function closeAttachments() {
+    if (attachmentBusyRef.current) return;
+
+    setAttachmentId(null);
+  }
 
   const [editingId, setEditingId] =
     useState<string | null>(null);
@@ -325,14 +477,23 @@ export default function DailyAccountingClient({
 
     async function load() {
       try {
-        const [data, settlementData] = await Promise.all([
+        const [
+          data,
+          settlementData,
+          fundAccountData,
+          transferData,
+        ] = await Promise.all([
           getTransactions(bookId, date),
           getDailySettlement(bookId, date),
+          getFundAccounts(bookId),
+          getFundAccountTransfers(bookId, date),
         ]);
 
         if (!active) return;
 
         setTransactions(data);
+        setFundAccounts(fundAccountData);
+        setFundTransfers(transferData);
         setSettlement(settlementData);
         setSettlementLoadedDate(date);
         setLoadFailed(false);
@@ -340,6 +501,9 @@ export default function DailyAccountingClient({
         if (!active) return;
 
         setTransactions([]);
+        setFundAccounts([]);
+        setFundTransfers([]);
+        setSettlementLoadedDate(null);
         setLoadFailed(true);
       } finally {
         if (active) {
@@ -386,7 +550,9 @@ export default function DailyAccountingClient({
 
   function changeDate(value: string) {
     if (
+      transferBusyRef.current ||
       operation.current ||
+      attachmentBusyRef.current ||
       !isValidTransactionDate(value) ||
       value === date
     ) {
@@ -395,22 +561,37 @@ export default function DailyAccountingClient({
 
     setLoading(true);
     setTransactions([]);
+    setFundAccounts([]);
+    setFundTransfers([]);
+    setSettlementLoadedDate(null);
     setLoadFailed(false);
     setMessage(null);
     setDate(value);
   }
 
   function refresh() {
-    if (operation.current) return;
+    if (
+      transferBusyRef.current ||
+      operation.current ||
+      attachmentBusyRef.current
+    ) return;
 
     setLoading(true);
     setMessage(null);
     setReload((value) => value + 1);
   }
 
-  function openCreate(type: TransactionType) {
+  function openCreate(
+    type: TransactionType,
+    accountId?: string
+  ) {
     if (
+      transferBusyRef.current ||
       operation.current ||
+      attachmentBusyRef.current ||
+      isSettled ||
+      !settlementReady ||
+      date > getMalaysiaDate() ||
       loading ||
       loadFailed ||
       totalsFailed
@@ -418,8 +599,26 @@ export default function DailyAccountingClient({
       return;
     }
 
+    if (
+      accountId &&
+      !availableFundAccounts.some(
+        (account) => account.id === accountId
+      )
+    ) {
+      return;
+    }
+
     setEditingId(null);
-    setForm(emptyForm(type));
+    setForm({
+      ...emptyForm(type),
+      fund_account_id:
+        accountId ??
+        (
+          availableFundAccounts.length === 1
+            ? availableFundAccounts[0].id
+            : ""
+        ),
+    });
     setMessage(null);
     setEditorOpen(true);
   }
@@ -427,12 +626,21 @@ export default function DailyAccountingClient({
   function openEdit(
     transaction: AccountTransaction
   ) {
+    if (
+      date > getMalaysiaDate() ||
+      attachmentBusyRef.current
+    ) {
+      return;
+    }
+
     if (isSettled || !settlementReady || loading || loadFailed) return;
     if (operation.current) return;
 
     setEditingId(transaction.id);
 
     setForm({
+      fund_account_id:
+        transaction.fund_account_id ?? "",
       transaction_type:
         transaction.transaction_type,
       amount: Number(transaction.amount).toFixed(2),
@@ -456,6 +664,52 @@ export default function DailyAccountingClient({
     if (isSettled || !settlementReady || loading || loadFailed) return;
     if (operation.current) return;
 
+    if (date > getMalaysiaDate()) return;
+
+    const originalTransaction = editingId
+      ? transactions.find(
+          (item) => item.id === editingId
+        )
+      : undefined;
+
+    if (editingId && !originalTransaction) {
+      setMessage("error");
+      return;
+    }
+
+    const selectedAccountId =
+      form.fund_account_id || null;
+
+    const originalAccountId =
+      originalTransaction?.fund_account_id ?? null;
+
+    const accountIsAvailable =
+      availableFundAccounts.some(
+        (account) =>
+          account.id === selectedAccountId
+      );
+
+    if (
+      selectedAccountId === null
+        ? (
+            originalAccountId !== null ||
+            (
+              !editingId &&
+              availableFundAccounts.length > 0
+            )
+          )
+        : (
+            !accountIsAvailable &&
+            (
+              !editingId ||
+              selectedAccountId !== originalAccountId
+            )
+          )
+    ) {
+      setMessage("invalid");
+      return;
+    }
+
     const cents = parseAmountToCents(form.amount);
 
     if (
@@ -472,6 +726,7 @@ export default function DailyAccountingClient({
 
     try {
       const input = {
+        fund_account_id: selectedAccountId,
         transaction_type: form.transaction_type,
         amount: cents / 100,
         title: form.title.trim(),
@@ -518,8 +773,16 @@ export default function DailyAccountingClient({
   async function removeTransaction(
     transaction: AccountTransaction
   ) {
+    if (
+      date > getMalaysiaDate() ||
+      attachmentBusyRef.current
+    ) {
+      return;
+    }
+
     if (isSettled || !settlementReady || loading || loadFailed) return;
     if (
+      transferBusyRef.current ||
       operation.current ||
       !window.confirm(t.confirmDelete)
     ) {
@@ -563,6 +826,7 @@ export default function DailyAccountingClient({
 
   async function handleSettlement() {
     if (
+      transferBusyRef.current ||
       operation.current ||
       settlementUnavailable ||
       isSettled ||
@@ -592,6 +856,7 @@ export default function DailyAccountingClient({
 
   async function handleReopen(reason: string) {
     if (
+      transferBusyRef.current ||
       operation.current ||
       settlementUnavailable ||
       !isSettled ||
@@ -663,7 +928,7 @@ export default function DailyAccountingClient({
             type="date"
             aria-label={t.date}
             value={date}
-            disabled={busy || isSettled || !settlementReady || loading || loadFailed}
+            disabled={busy || attachmentBusy || transferBusy}
             onChange={(event) =>
               changeDate(event.target.value)
             }
@@ -672,7 +937,7 @@ export default function DailyAccountingClient({
 
           <button
             type="button"
-            disabled={busy || isSettled || !settlementReady || loading || loadFailed}
+            disabled={busy || attachmentBusy || transferBusy}
             onClick={() =>
               changeDate(getMalaysiaDate())
             }
@@ -683,7 +948,7 @@ export default function DailyAccountingClient({
 
           <button
             type="button"
-            disabled={busy || loading}
+            disabled={busy || loading || transferBusy || attachmentBusy}
             aria-label={t.refresh}
             title={t.refresh}
             onClick={refresh}
@@ -726,13 +991,62 @@ export default function DailyAccountingClient({
 
       </div>
 
+      {isSettled && settlement ? (
+        <FundAccountSnapshot settlement={settlement} />
+      ) : (
+      <FundAccountSummary
+        key={`${bookId}:${date}`}
+        bookId={bookId}
+        date={date}
+        accounts={fundAccounts}
+        transactions={transactions}
+        transfers={fundTransfers}
+        loading={loading}
+        loadFailed={loadFailed || totalsFailed}
+        disabled={
+          busy ||
+          transferBusy ||
+          editorOpen ||
+          attachmentBusy ||
+          attachmentId !== null ||
+          !settlementReady ||
+          date > getMalaysiaDate()
+        }
+        isSettled={isSettled}
+        onAccountChanged={handleFundAccountChanged}
+        onAddTransaction={openCreate}
+      />
+      )}
+
+      <CreateFundTransfer
+        key={`create-transfer:${bookId}:${date}`}
+        bookId={bookId}
+        date={date}
+        accounts={fundAccounts}
+        disabled={
+          busy ||
+          transferBusy ||
+          unavailable ||
+          editorOpen ||
+          attachmentBusy ||
+          attachmentId !== null
+        }
+        onCreated={handleTransferCreated}
+        onBusyChange={handleTransferBusyChange}
+      />
+
       {/* Add income and expense */}
 
       <div className="grid grid-cols-2 gap-3">
 
         <button
           type="button"
-          disabled={busy || unavailable}
+          disabled={
+            busy ||
+            unavailable ||
+            attachmentBusy ||
+            date > getMalaysiaDate()
+          }
           onClick={() => openCreate("income")}
           className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#174D3B] px-3 py-3 text-sm font-semibold text-white hover:bg-[#21664E] disabled:opacity-50"
         >
@@ -742,7 +1056,12 @@ export default function DailyAccountingClient({
 
         <button
           type="button"
-          disabled={busy || unavailable}
+          disabled={
+            busy ||
+            unavailable ||
+            attachmentBusy ||
+            date > getMalaysiaDate()
+          }
           onClick={() => openCreate("expense")}
           className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#B85E58] px-3 py-3 text-sm font-semibold text-white hover:bg-[#A34D48] disabled:opacity-50"
         >
@@ -849,6 +1168,17 @@ export default function DailyAccountingClient({
                         transaction.category}
                     </p>
 
+                    <p className="mt-1 break-words text-xs font-medium text-[#174D3B]">
+                      {fundText.label}:{" "}
+                      {transaction.fund_account_id
+                        ? fundAccounts.find(
+                            (account) =>
+                              account.id ===
+                              transaction.fund_account_id
+                          )?.name ?? fundText.missing
+                        : fundText.unclassified}
+                    </p>
+
                     {transaction.notes && (
                       <p className="mt-1 whitespace-pre-wrap break-words text-xs text-[#68786F]">
                         {transaction.notes}
@@ -871,6 +1201,27 @@ export default function DailyAccountingClient({
                   </p>
 
                   <div className="flex items-center gap-1">
+
+                    <button
+                      type="button"
+                      disabled={busy || attachmentBusy || transferBusy}
+                      aria-label={t.attachments}
+                      title={t.attachments}
+                      onClick={() => {
+                        if (operation.current || attachmentBusyRef.current) return;
+
+                        const dialog = attachmentDialogRef.current;
+
+                        if (dialog && !dialog.open) {
+                          dialog.showModal();
+                        }
+
+                        setAttachmentId(transaction.id);
+                      }}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-[#174D3B] hover:bg-[#EDF2EB] disabled:opacity-40"
+                    >
+                      <Paperclip size={18} />
+                    </button>
 
                     <button
                       type="button"
@@ -909,6 +1260,27 @@ export default function DailyAccountingClient({
 
       </div>
 
+      <FundTransferList
+        key={`transfer-list:${bookId}:${date}`}
+        bookId={bookId}
+        date={date}
+        accounts={fundAccounts}
+        transfers={fundTransfers}
+        loading={loading}
+        loadFailed={loadFailed}
+        disabled={
+          busy ||
+          transferBusy ||
+          editorOpen ||
+          attachmentBusy ||
+          attachmentId !== null ||
+          !settlementReady
+        }
+        isSettled={isSettled}
+        onDeleted={handleTransferDeleted}
+        onBusyChange={handleTransferBusyChange}
+      />
+
       <DailySettlementPanel
         key={`${bookId}:${date}:${reload}`}
         date={date}
@@ -916,10 +1288,51 @@ export default function DailyAccountingClient({
         totals={totals}
         loading={loading}
         unavailable={settlementUnavailable}
-        busy={busy || editorOpen}
+        busy={busy || editorOpen || attachmentId !== null || attachmentBusy || transferBusy}
         onSettle={handleSettlement}
         onReopen={handleReopen}
       />
+
+      <dialog
+        ref={attachmentDialogRef}
+        aria-labelledby="attachment-dialog-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeAttachments();
+        }}
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-[#173D30] shadow-2xl backdrop:bg-black/40 sm:p-7"
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h3
+            id="attachment-dialog-title"
+            className="text-xl font-bold"
+          >
+            {t.attachments}
+          </h3>
+
+          <button
+            type="button"
+            disabled={attachmentBusy}
+            aria-label={t.cancel}
+            onClick={closeAttachments}
+            className="rounded-lg p-2 text-[#68786F] disabled:opacity-40"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        {attachmentId && (
+          <AttachmentPanel
+            key={`${bookId}:${date}:${attachmentId}`}
+            transactionId={attachmentId}
+            locked={isSettled || !settlementReady || loading || loadFailed}
+            onBusyChange={(value) => {
+              attachmentBusyRef.current = value;
+              setAttachmentBusy(value);
+            }}
+          />
+        )}
+      </dialog>
 
       {/* Transaction editor */}
 
@@ -948,7 +1361,7 @@ export default function DailyAccountingClient({
 
           <button
             type="button"
-            disabled={busy || isSettled || !settlementReady || loading || loadFailed}
+            disabled={busy}
             aria-label={t.cancel}
             onClick={closeEditor}
             className="rounded-lg p-2 text-[#68786F]"
@@ -978,6 +1391,78 @@ export default function DailyAccountingClient({
 
             <div>
 
+              <label
+                htmlFor="transaction-fund-account"
+                className="mb-2 block text-sm font-semibold"
+              >
+                {fundText.label}
+              </label>
+
+              <select
+                id="transaction-fund-account"
+                value={form.fund_account_id}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    fund_account_id:
+                      event.target.value,
+                  }))
+                }
+                className={inputClass}
+              >
+                <option
+                  value=""
+                  disabled={
+                    editingId
+                      ? Boolean(
+                          transactions.find(
+                            (item) =>
+                              item.id === editingId
+                          )?.fund_account_id
+                        )
+                      : availableFundAccounts.length > 0
+                  }
+                >
+                  {!editingId &&
+                  availableFundAccounts.length > 0
+                    ? fundText.select
+                    : fundText.unclassified}
+                </option>
+
+                {form.fund_account_id &&
+                  !availableFundAccounts.some(
+                    (account) =>
+                      account.id ===
+                      form.fund_account_id
+                  ) && (
+                    <option
+                      value={form.fund_account_id}
+                    >
+                      {fundAccounts.find(
+                        (account) =>
+                          account.id ===
+                          form.fund_account_id
+                      )?.name ?? fundText.missing}
+                      {" ("}
+                      {fundText.archived}
+                      {")"}
+                    </option>
+                  )}
+
+                {availableFundAccounts.map(
+                  (account) => (
+                    <option
+                      key={account.id}
+                      value={account.id}
+                    >
+                      {account.name}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+
+            <div>
               <label
                 htmlFor="transaction-amount"
                 className="mb-2 block text-sm font-semibold"

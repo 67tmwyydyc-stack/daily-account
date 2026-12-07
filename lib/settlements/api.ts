@@ -9,7 +9,43 @@ export type SettlementStatus =
   | "settled"
   | "reopened";
 
+export interface FundAccountSnapshotRow {
+  account_id: string | null;
+  account_name: string | null;
+  account_type: string | null;
+  account_scope: string | null;
+  active_date: string | null;
+  is_archived: boolean | null;
+  sort_order: number | null;
+  total_income: number;
+  total_expense: number;
+  net_income: number;
+  transaction_count: number;
+  transfer_in: number;
+  transfer_out: number;
+  transfer_count: number;
+  net_cash_flow: number;
+}
+
+export interface FundAccountSnapshot {
+  schema_version: 1;
+  settlement_version: number;
+  date: string;
+  captured_at: string;
+  accounts: FundAccountSnapshotRow[];
+  transfers: {
+    count: number;
+    total_amount: number;
+    records: import("@/lib/fund-accounts/transfers").FundAccountTransfer[];
+  };
+  total_income: number;
+  total_expense: number;
+  net_income: number;
+  transaction_count: number;
+}
+
 export interface DailySettlement {
+  fund_account_snapshot?: FundAccountSnapshot | null;
   id: string;
   book_id: string;
   settlement_date: string;
@@ -29,7 +65,7 @@ export interface DailySettlement {
 }
 
 const SETTLEMENT_COLUMNS =
-  "id,book_id,settlement_date,total_income,total_expense,net_income,transaction_count,status,settled_by,settled_at,reopened_by,reopened_at,reopen_reason,settlement_version,created_at,updated_at";
+  "id,book_id,settlement_date,total_income,total_expense,net_income,transaction_count,status,settled_by,settled_at,reopened_by,reopened_at,reopen_reason,settlement_version,created_at,updated_at,fund_account_snapshot";
 
 export const MAX_REOPEN_REASON_LENGTH = 500;
 

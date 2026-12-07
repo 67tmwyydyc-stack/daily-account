@@ -37,6 +37,7 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 
 export interface AccountTransaction {
+  fund_account_id: string | null;
   id: string;
   book_id: string;
   created_by: string;
@@ -52,6 +53,7 @@ export interface AccountTransaction {
 }
 
 export interface CreateTransactionInput {
+  fund_account_id?: string | null;
   book_id: string;
   transaction_type: TransactionType;
   amount: number;

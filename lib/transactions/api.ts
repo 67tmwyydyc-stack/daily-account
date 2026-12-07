@@ -13,10 +13,11 @@ import {
 } from "./config";
 
 const TRANSACTION_COLUMNS =
-  "id,book_id,created_by,transaction_type,amount,title,category,notes,transaction_date,is_deleted,created_at,updated_at";
+  "id,book_id,fund_account_id,created_by,transaction_type,amount,title,category,notes,transaction_date,is_deleted,created_at,updated_at";
 
 function validateId(id: string): void {
   if (
+    typeof id !== "string" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
   ) {
     throw new Error("INVALID_ID");
@@ -26,6 +27,13 @@ function validateId(id: string): void {
 function validateTransactionInput(
   input: Partial<CreateTransactionInput>
 ): void {
+  if (
+    input.fund_account_id !== undefined &&
+    input.fund_account_id !== null
+  ) {
+    validateId(input.fund_account_id);
+  }
+
   if (
     input.transaction_type !== undefined &&
     !TRANSACTION_TYPES.includes(input.transaction_type)
@@ -69,6 +77,31 @@ function validateTransactionInput(
   }
 }
 
+function getTransactionError(
+  message: string | undefined,
+  fallback: string
+): string {
+  const allowedErrors = [
+    "FUND_ACCOUNT_REQUIRED",
+    "FUND_ACCOUNT_NOT_FOUND",
+    "FUND_ACCOUNT_ARCHIVED",
+    "FUND_ACCOUNT_DATE_MISMATCH",
+    "ACCOUNTING_DATE_SETTLED",
+    "ACCOUNT_BOOK_ARCHIVED",
+    "ACCOUNT_BOOK_NOT_FOUND",
+    "BOOK_CHANGE_FORBIDDEN",
+  ];
+
+  if (
+    message &&
+    allowedErrors.includes(message)
+  ) {
+    return message;
+  }
+
+  return fallback;
+}
+
 export async function getTransactions(
   bookId: string,
   date: string
@@ -101,7 +134,8 @@ export async function getTransactions(
       throw new Error("TRANSACTIONS_LOAD_FAILED");
     }
 
-    const rows = (data ?? []) as AccountTransaction[];
+    const rows =
+      (data ?? []) as AccountTransaction[];
 
     transactions.push(...rows);
 
@@ -127,6 +161,8 @@ export async function createTransaction(
     .from("account_transactions")
     .insert({
       book_id: input.book_id,
+      fund_account_id:
+        input.fund_account_id ?? null,
       transaction_type: input.transaction_type,
       amount: input.amount,
       title: input.title.trim(),
@@ -138,7 +174,12 @@ export async function createTransaction(
     .single();
 
   if (error || !data) {
-    throw new Error("TRANSACTION_CREATE_FAILED");
+    throw new Error(
+      getTransactionError(
+        error?.message,
+        "TRANSACTION_CREATE_FAILED"
+      )
+    );
   }
 
   return data as AccountTransaction;
@@ -155,8 +196,14 @@ export async function updateTransaction(
 
   const changes: UpdateTransactionInput = {};
 
+  if (input.fund_account_id !== undefined) {
+    changes.fund_account_id =
+      input.fund_account_id;
+  }
+
   if (input.transaction_type !== undefined) {
-    changes.transaction_type = input.transaction_type;
+    changes.transaction_type =
+      input.transaction_type;
   }
 
   if (input.amount !== undefined) {
@@ -176,7 +223,8 @@ export async function updateTransaction(
   }
 
   if (input.transaction_date !== undefined) {
-    changes.transaction_date = input.transaction_date;
+    changes.transaction_date =
+      input.transaction_date;
   }
 
   if (input.is_deleted !== undefined) {
@@ -203,7 +251,12 @@ export async function updateTransaction(
     .single();
 
   if (error || !data) {
-    throw new Error("TRANSACTION_UPDATE_FAILED");
+    throw new Error(
+      getTransactionError(
+        error?.message,
+        "TRANSACTION_UPDATE_FAILED"
+      )
+    );
   }
 
   return data as AccountTransaction;
