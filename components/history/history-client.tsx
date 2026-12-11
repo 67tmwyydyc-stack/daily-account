@@ -8,6 +8,12 @@ import {
 
 import Link from "next/link";
 
+// STEP 13.4.2
+import HistoryDayTransactions from "@/components/history/history-day-transactions";
+
+// STEP 13.3.2
+import FundAccountSnapshot from "@/components/fund-accounts/fund-account-snapshot";
+
 import {
   History,
   CalendarDays,
@@ -76,6 +82,9 @@ const translations = {
     invalid: "Please select a valid date range.",
     more: "Load More",
     details: "View Details",
+    fundSnapshot: "Fund Account Snapshot",
+    previousSnapshot: "Previous Settlement Snapshot",
+    openAccount: "Open Daily Account",
     help: "How to use",
     guide: "Search daily settlement records by date. Use Transaction Edits and Settlement History to review changes. Reopened accounts show their previous settlement totals until settled again.",
     previous: "Previous settlement totals",
@@ -119,6 +128,9 @@ const translations = {
     invalid: "请选择正确的日期范围。",
     more: "查看更多",
     details: "查看详情",
+    fundSnapshot: "资金账户结算快照",
+    previousSnapshot: "上一次结算快照",
+    openAccount: "查看当天账目",
     help: "使用教学",
     guide: "通过日期查询每日结算记录。使用交易修改及结算历史查看操作记录。已重新开启的账目会显示上一次结算金额，直到再次结算。",
     previous: "上一次结算金额",
@@ -162,6 +174,9 @@ const translations = {
     invalid: "Sila pilih julat tarikh yang sah.",
     more: "Lihat Lagi",
     details: "Lihat Butiran",
+    fundSnapshot: "Rekod Akaun Dana",
+    previousSnapshot: "Rekod Penutupan Sebelumnya",
+    openAccount: "Buka Akaun Harian",
     help: "Panduan Penggunaan",
     guide: "Cari rekod penutupan harian mengikut tarikh. Semak perubahan melalui sejarah transaksi dan penutupan. Akaun yang dibuka semula menunjukkan jumlah penutupan sebelumnya sehingga ditutup semula.",
     previous: "Jumlah penutupan sebelumnya",
@@ -722,6 +737,38 @@ export default function HistoryClient({
 
                 {renderTotals(day)}
 
+                {day.status === "settled" && (
+                  <details className="rounded-xl border border-[#DDE5DB] bg-[#F7F8F3] p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-[#174D3B]">
+                      {t.fundSnapshot}
+                    </summary>
+
+                    <div className="mt-3">
+                      <FundAccountSnapshot
+                        settlement={day}
+                      />
+                    </div>
+                  </details>
+                )}
+
+                {day.status === "reopened" &&
+                  day.fund_account_snapshot && (
+                    <details className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-amber-800">
+                        {t.previousSnapshot}
+                      </summary>
+
+                      <div className="mt-3">
+                        <FundAccountSnapshot
+                          settlement={{
+                            ...day,
+                            status: "settled",
+                          }}
+                        />
+                      </div>
+                    </details>
+                  )}
+
                 <div className="flex flex-wrap justify-between gap-2 text-xs text-[#68786F]">
                   <span>
                     {t.count}: {day.transaction_count}
@@ -732,11 +779,17 @@ export default function HistoryClient({
                   </span>
                 </div>
 
+                <HistoryDayTransactions
+                  key={`${bookId}:${day.id}:${day.settlement_version}:${day.status}`}
+                  bookId={bookId}
+                  settlement={day}
+                />
+
                 <Link
                   href={`/account-books/${bookId}?date=${day.settlement_date}`}
                   className="flex items-center justify-end gap-1 text-sm font-semibold text-[#174D3B]"
                 >
-                  {t.details}
+                  {t.openAccount}
                   <ChevronRight size={16} />
                 </Link>
 
@@ -849,6 +902,20 @@ export default function HistoryClient({
                     {t.before}
                   </p>
                   {renderTotals(entry.old_data)}
+
+                  {entry.old_data.status === "settled" && (
+                    <details className="rounded-xl border border-[#DDE5DB] p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-[#174D3B]">
+                        {t.fundSnapshot}
+                      </summary>
+
+                      <div className="mt-3">
+                        <FundAccountSnapshot
+                          settlement={entry.old_data}
+                        />
+                      </div>
+                    </details>
+                  )}
                 </div>
               )}
 
@@ -857,6 +924,20 @@ export default function HistoryClient({
                   {t.after}
                 </p>
                 {renderTotals(entry.new_data)}
+
+                {entry.new_data.status === "settled" && (
+                  <details className="rounded-xl border border-[#DDE5DB] p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-[#174D3B]">
+                      {t.fundSnapshot}
+                    </summary>
+
+                    <div className="mt-3">
+                      <FundAccountSnapshot
+                        settlement={entry.new_data}
+                      />
+                    </div>
+                  </details>
+                )}
               </div>
 
             </article>

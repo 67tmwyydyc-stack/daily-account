@@ -52,7 +52,7 @@ export interface HistoryPage<T> {
 const PAGE_SIZE = 30;
 
 const SETTLEMENT_COLUMNS =
-  "id,book_id,settlement_date,total_income,total_expense,net_income,transaction_count,status,settled_by,settled_at,reopened_by,reopened_at,reopen_reason,settlement_version,created_at,updated_at";
+  "id,book_id,settlement_date,total_income,total_expense,net_income,transaction_count,status,settled_by,settled_at,reopened_by,reopened_at,reopen_reason,settlement_version,created_at,updated_at,fund_account_snapshot";
 
 const TRANSACTION_HISTORY_COLUMNS =
   "id,book_id,transaction_id,action,changed_by,old_data,new_data,changed_at";

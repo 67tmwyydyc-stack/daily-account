@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import FundAccountDetails from "./fund-account-details";
+
 import {
   Wallet,
   Banknote,
@@ -190,6 +193,24 @@ export default function FundAccountSummary({
 
   const t = translations[language];
 
+  const [expandedAccount, setExpandedAccount] =
+    useState<string | null>(null);
+
+  const detailLabels = {
+    en: {
+      show: "View transactions",
+      hide: "Hide transactions",
+    },
+    zh: {
+      show: "查看交易明细",
+      hide: "收起交易明细",
+    },
+    ms: {
+      show: "Lihat transaksi",
+      hide: "Sembunyikan transaksi",
+    },
+  }[language];
+
   const locked =
     disabled ||
     loading ||
@@ -274,6 +295,15 @@ export default function FundAccountSummary({
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {totals.accounts.map((item) => {
               const account = item.account;
+
+              const detailKey = JSON.stringify([
+                bookId,
+                date,
+                item.accountId,
+              ]);
+
+              const isExpanded =
+                expandedAccount === detailKey;
 
               const name =
                 item.isUnclassified
@@ -457,6 +487,33 @@ export default function FundAccountSummary({
                         </button>
                       </div>
                     )}
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedAccount((current) =>
+                        current === detailKey
+                          ? null
+                          : detailKey
+                      )
+                    }
+                    className="w-full rounded-xl border border-[#DDE5DB] bg-white px-3 py-3 text-sm font-semibold text-[#174D3B] transition hover:bg-[#E5EDE3]"
+                  >
+                    {isExpanded
+                      ? detailLabels.hide
+                      : detailLabels.show}
+                  </button>
+
+                  {isExpanded && (
+                    <FundAccountDetails
+                      key={detailKey}
+                      bookId={bookId}
+                      date={date}
+                      item={item}
+                      accounts={accounts}
+                      transfers={transfers}
+                    />
+                  )}
                 </article>
               );
             })}
