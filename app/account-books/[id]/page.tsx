@@ -1,3 +1,4 @@
+import BookAccessGuard from "@/components/account-books/book-access-guard";
 import BookMembers from "@/components/account-books/book-members";
 import { Suspense } from "react";
 
@@ -182,18 +183,25 @@ async function AccountBookContent({
         </div>
 
         {role === "owner" && (
-          <BookMembers
-            key={`${user.id}:${book.id}:members`}
+          <BookAccessGuard
             bookId={book.id}
-          />
+            expectedRole="owner"
+          >
+            <BookMembers
+              key={`${user.id}:${book.id}:members`}
+              bookId={book.id}
+            />
+          </BookAccessGuard>
         )}
 
-        <DailyAccountingClient
-          key={`${user.id}:${book.id}:${initialDate}:${role}`}
-          role={role}
-          bookId={book.id}
-          initialDate={initialDate}
-        />
+        <BookAccessGuard bookId={book.id} expectedRole={role}>
+          <DailyAccountingClient
+            key={`${user.id}:${book.id}:${initialDate}:${role}`}
+            role={role}
+            bookId={book.id}
+            initialDate={initialDate}
+          />
+        </BookAccessGuard>
 
       </div>
 

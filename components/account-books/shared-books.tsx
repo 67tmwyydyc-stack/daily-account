@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Users, LoaderCircle } from "lucide-react";
 import { useLanguage } from "@/lib/language";
+import { getInvitationErrorMessage } from "@/lib/account-books/invitation-errors";
 
 import {
   getSharedBooks,
@@ -80,6 +81,9 @@ export default function SharedBooks() {
     "invalid" | "failed" | "success" | null
   >(null);
 
+  const [joinError, setJoinError] =
+    useState<unknown>(null);
+
   const operation = useRef(false);
 
   useEffect(() => {
@@ -127,7 +131,8 @@ export default function SharedBooks() {
       setCode("");
       setMessage("success");
       refresh();
-    } catch {
+    } catch (error) {
+      setJoinError(error);
       setMessage("failed");
     } finally {
       operation.current = false;
@@ -208,7 +213,12 @@ export default function SharedBooks() {
                 : "text-red-700"
             }`}
           >
-            {t[message]}
+            {message === "failed"
+              ? getInvitationErrorMessage(
+                  joinError,
+                  language
+                )
+              : t[message]}
           </p>
         )}
       </form>

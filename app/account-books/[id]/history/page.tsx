@@ -1,3 +1,4 @@
+import BookAccessGuard from "@/components/account-books/book-access-guard";
 import { Suspense } from "react";
 
 import { connection } from "next/server";
@@ -97,11 +98,13 @@ async function HistoryContent({
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
 
-        <HistoryClient
-          key={`${user.id}:${book.id}`}
-          bookId={book.id}
-          bookName={book.name}
-        />
+        <BookAccessGuard bookId={book.id} expectedRole={role}>
+          <HistoryClient
+            key={`${user.id}:${book.id}`}
+            bookId={book.id}
+            bookName={book.name}
+          />
+        </BookAccessGuard>
 
       </div>
 

@@ -206,17 +206,59 @@ export async function joinSharedBook(
   const normalized = code.trim().toLowerCase();
 
   if (!/^[0-9a-f]{32}$/.test(normalized)) {
-    throw new Error("INVALID_INVITATION_CODE");
+    throw new Error("INVALID_INVITATION");
   }
 
   const supabase = createClient();
 
-  const { error } = await supabase.rpc(
+  const { data, error } = await supabase.rpc(
     "accept_book_invitation",
-    { p_invitation_code: normalized }
+    {
+      p_invitation_code: normalized,
+    }
   );
 
   if (error) {
-    throw new Error("JOIN_BOOK_FAILED");
+    throw new Error("INVITATION_JOIN_FAILED");
+  }
+
+  const result = Array.isArray(data)
+    ? data[0]
+    : null;
+
+  if (!result || typeof result.success !== "boolean") {
+    throw new Error("INVALID_INVITATION_RESPONSE");
+  }
+
+  if (result.success !== true) {
+    const allowedErrors = [
+      "AUTH_REQUIRED",
+      "INVALID_INVITATION",
+      "BOOK_UNAVAILABLE",
+      "ALREADY_BOOK_OWNER",
+      "ALREADY_BOOK_MEMBER",
+      "BOOK_INVITATIONS_DISABLED",
+      "BOOK_MEMBER_LIMIT_REACHED",
+      "BOOK_ACCESS_DENIED",
+      "INVITATION_RATE_LIMIT",
+    ];
+
+    const knownError = allowedErrors.find(
+      (item) => item === result.error_code
+    );
+
+    throw new Error(
+      knownError ?? "INVITATION_JOIN_FAILED"
+    );
+  }
+
+  if (
+    typeof result.book_id !== "string" ||
+    (
+      result.member_role !== "manager" &&
+      result.member_role !== "staff"
+    )
+  ) {
+    throw new Error("INVALID_INVITATION_RESPONSE");
   }
 }

@@ -9,6 +9,7 @@ type Role = "manager" | "staff";
 type Member = {
   member_id: string;
   user_id: string;
+  member_name: string;
   member_role: Role;
   member_status: string;
   created_at: string;
@@ -142,7 +143,7 @@ export default function BookMembers({
   async function load() {
     const [memberData, invitationData] =
       await Promise.all([
-        rpc("list_book_members", {
+        rpc("list_book_members_v2", {
           p_book_id: bookId,
         }),
         rpc("list_book_invitations", {
@@ -376,6 +377,39 @@ export default function BookMembers({
             )}
           </fieldset>
 
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F7F8F3] p-3">
+            <div className="text-center">
+              <p className="text-xs text-[#68786F]">Owner</p>
+              <p className="mt-1 text-xl font-bold">1</p>
+            </div>
+
+            <div className="text-center">
+              <p className="text-xs text-[#68786F]">
+                {t.manager}
+              </p>
+              <p className="mt-1 text-xl font-bold">
+                {members.filter(
+                  (member) =>
+                    member.member_status === "active" &&
+                    member.member_role === "manager"
+                ).length}
+              </p>
+            </div>
+
+            <div className="text-center">
+              <p className="text-xs text-[#68786F]">
+                {t.staff}
+              </p>
+              <p className="mt-1 text-xl font-bold">
+                {members.filter(
+                  (member) =>
+                    member.member_status === "active" &&
+                    member.member_role === "staff"
+                ).length}
+              </p>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between">
             <h3 className="font-bold">{t.members}</h3>
 
@@ -398,9 +432,26 @@ export default function BookMembers({
               key={member.member_id}
               className="space-y-3 rounded-xl border border-[#DDE5DB] p-4"
             >
-              <p className="break-all font-mono text-xs">
-                ID: {member.user_id}
-              </p>
+              <div className="space-y-1">
+                <p className="break-words text-base font-bold">
+                  {member.member_name?.trim() ||
+                    `ID: ${member.user_id.slice(0, 8)}`}
+                </p>
+
+                <p className="text-xs text-[#68786F]">
+                  {language === "zh"
+                    ? "首次加入"
+                    : language === "ms"
+                      ? "Mula Menyertai"
+                      : "First Joined"}
+                  {": "}
+                  {formatDate(member.created_at)}
+                </p>
+
+                <p className="font-mono text-xs text-[#68786F]">
+                  ID: {member.user_id.slice(0, 8)}
+                </p>
+              </div>
 
               <p className="text-sm font-semibold">
                 {t[member.member_role]} / {statusLabel(member.member_status)}

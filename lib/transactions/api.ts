@@ -265,12 +265,47 @@ export async function updateTransaction(
 export async function deleteTransaction(
   bookId: string,
   transactionId: string
-): Promise<AccountTransaction> {
-  return updateTransaction(
-    bookId,
-    transactionId,
+): Promise<void> {
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (
+    !uuidPattern.test(bookId) ||
+    !uuidPattern.test(transactionId)
+  ) {
+    throw new Error("INVALID_TRANSACTION");
+  }
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "soft_delete_book_transaction",
     {
-      is_deleted: true,
+      p_book_id: bookId,
+      p_transaction_id: transactionId,
     }
   );
+
+  if (error) {
+    const allowedErrors = [
+      "AUTH_REQUIRED",
+      "INVALID_TRANSACTION",
+      "BOOK_ACCESS_DENIED",
+      "TRANSACTION_ACCESS_DENIED",
+      "ACCOUNTING_DATE_SETTLED",
+      "ACCOUNT_BOOK_ARCHIVED",
+    ];
+
+    const knownError = allowedErrors.find(
+      (item) => error.message === item
+    );
+
+    throw new Error(
+      knownError ?? "TRANSACTION_DELETE_FAILED"
+    );
+  }
+
+  if (data !== true) {
+    throw new Error("TRANSACTION_DELETE_FAILED");
+  }
 }
