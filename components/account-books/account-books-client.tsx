@@ -23,7 +23,9 @@ import {
 import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 import BookIcon from "./book-icon";
+import BookLogo from "./book-logo";
 import SharedBooks from "./shared-books";
+import BusinessBookBadge from "./business-book-badge";
 
 import {
   BOOK_TYPES,
@@ -636,7 +638,9 @@ export default function AccountBooksClient({
                       view === "list" ? "flex-1 basis-48" : ""
                     }`}
                   >
-                    <BookIcon
+                    <BookLogo
+                      bookId={book.id}
+                      bookType={book.book_type}
                       icon={book.icon}
                       color={book.color}
                     />
@@ -658,6 +662,9 @@ export default function AccountBooksClient({
                       <p className="mt-1 text-xs text-[#68786F]">
                         {t[book.book_type]} · {book.currency}
                       </p>
+                      <div className="mt-2 empty:hidden">
+                        <BusinessBookBadge bookType={book.book_type} />
+                      </div>
                     </div>
                   </div>
 

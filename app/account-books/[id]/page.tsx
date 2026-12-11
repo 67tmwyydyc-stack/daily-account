@@ -1,4 +1,4 @@
-import BookAccessGuard from "@/components/account-books/book-access-guard";
+import SecureBookAccess from "@/components/account-books/secure-book-access";
 import BookMembers from "@/components/account-books/book-members";
 import { Suspense } from "react";
 
@@ -21,7 +21,10 @@ import { createClient } from "@/lib/supabase/server";
 
 import LanguageSwitcher from "@/components/language-switcher";
 
-import BookIcon from "@/components/account-books/book-icon";
+import BookLogo from "@/components/account-books/book-logo";
+import BusinessLogoSettings from "@/components/account-books/business-logo-settings";
+import { isBusinessBook } from "@/lib/account-books/business-config";
+import BusinessBookBadge from "@/components/account-books/business-book-badge";
 
 import DailyAccountingClient from "@/components/transactions/daily-accounting-client";
 
@@ -142,11 +145,13 @@ async function AccountBookContent({
 
           <div className="flex min-w-0 items-center gap-4">
 
-            <BookIcon
-              icon={book.icon}
-              color={book.color}
-              size="lg"
-            />
+            <BookLogo
+    bookId={book.id}
+    bookType={book.book_type}
+    icon={book.icon}
+    color={book.color}
+    size="lg"
+/>
 
             <div className="min-w-0">
 
@@ -157,6 +162,9 @@ async function AccountBookContent({
               <p className="mt-1 text-sm text-[#68786F]">
                 {book.currency}
               </p>
+              <div className="mt-2 empty:hidden">
+                <BusinessBookBadge bookType={book.book_type} />
+              </div>
 
             </div>
 
@@ -182,26 +190,33 @@ async function AccountBookContent({
 
         </div>
 
-        {role === "owner" && (
-          <BookAccessGuard
-            bookId={book.id}
-            expectedRole="owner"
-          >
-            <BookMembers
-              key={`${user.id}:${book.id}:members`}
-              bookId={book.id}
-            />
-          </BookAccessGuard>
-        )}
+        <SecureBookAccess
+          key={`${user.id}:${book.id}:${role}`}
+          bookId={book.id}
+          bookName={book.name}
+          expectedRole={role}
+          showSettings={isBusinessBook(book.book_type)}
+        >
+          {role === "owner" && (
+            <>
+              {isBusinessBook(book.book_type) && (
+                <BusinessLogoSettings book={book} />
+              )}
 
-        <BookAccessGuard bookId={book.id} expectedRole={role}>
+              <BookMembers
+                key={`${user.id}:${book.id}:members`}
+                bookId={book.id}
+              />
+            </>
+          )}
+
           <DailyAccountingClient
             key={`${user.id}:${book.id}:${initialDate}:${role}`}
             role={role}
             bookId={book.id}
             initialDate={initialDate}
           />
-        </BookAccessGuard>
+        </SecureBookAccess>
 
       </div>
 

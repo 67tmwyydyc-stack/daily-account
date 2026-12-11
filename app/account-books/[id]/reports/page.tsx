@@ -1,4 +1,4 @@
-import BookAccessGuard from "@/components/account-books/book-access-guard";
+import SecureBookAccess from "@/components/account-books/secure-book-access";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect, notFound } from "next/navigation";
@@ -64,14 +64,19 @@ async function ReportsContent({ params }: Props) {
 
 
   return (
-    <BookAccessGuard bookId={book.id} expectedRole={role}>
+    <SecureBookAccess
+          key={`${user.id}:${book.id}:${role}`}
+          bookId={book.id}
+          bookName={book.name}
+          expectedRole={role}
+        >
       <ReportsClient
         key={`${user.id}:${book.id}`}
         bookId={book.id}
         bookName={book.name}
         currency={book.currency || "MYR"}
       />
-    </BookAccessGuard>
+    </SecureBookAccess>
   );
 }
 
