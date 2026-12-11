@@ -142,13 +142,21 @@ async function AccountBookContent({
 
           </div>
 
-          <Link
+          <div className="flex flex-wrap gap-2">
+<Link
             href={`/account-books/${book.id}/history`}
             className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE5DB] bg-white px-4 py-3 text-sm font-semibold text-[#174D3B] transition hover:bg-[#EDF2EB]"
           >
             <History size={19} />
             History
           </Link>
+<Link
+              href={`/account-books/${book.id}/reports`}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#174D3B] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#23644F]"
+            >
+              Reports
+            </Link>
+</div>
 
         </div>
 
