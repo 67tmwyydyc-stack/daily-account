@@ -36,7 +36,7 @@ async function ReportsContent({ params }: Props) {
     .from("account_books")
     .select("id,name,currency")
     .eq("id", id)
-    .eq("owner_id", user.id)
+
     .eq("is_archived", false)
     .maybeSingle();
 
@@ -47,6 +47,20 @@ async function ReportsContent({ params }: Props) {
   if (!book) {
     notFound();
   }
+
+  const { data: role, error: roleError } =
+    await supabase.rpc("get_book_role", {
+      p_book_id: id,
+    });
+
+  if (roleError) {
+    throw new Error("BOOK_ROLE_LOAD_FAILED");
+  }
+
+  if (role !== "owner" && role !== "manager") {
+    notFound();
+  }
+
 
   return (
     <ReportsClient

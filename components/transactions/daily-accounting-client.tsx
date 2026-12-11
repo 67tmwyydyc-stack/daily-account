@@ -4,6 +4,8 @@ import DailySettlementPanel from "@/components/settlements/daily-settlement-pane
 
 import {
   getDailySettlement,
+  getBookDayStatus,
+  type BookDayStatus,
   settleAccountDay,
   reopenAccountDay,
   type DailySettlement,
@@ -325,9 +327,11 @@ function emptyForm(
 export default function DailyAccountingClient({
   bookId,
   initialDate,
+  role = "owner",
 }: {
   bookId: string;
   initialDate: string;
+  role?: "owner" | "manager" | "staff";
 }) {
   const { language } = useLanguage();
   const t = translations[language];
@@ -341,7 +345,15 @@ export default function DailyAccountingClient({
   const [settlementLoadedDate, setSettlementLoadedDate] =
     useState<string | null>(null);
 
-  const isSettled = settlement?.status === "settled";
+  const isStaff = role === "staff";
+  const canManage = role === "owner" || role === "manager";
+
+  const [staffStatus, setStaffStatus] =
+    useState<BookDayStatus | null>(null);
+
+  const isSettled = isStaff
+    ? staffStatus === "settled"
+    : settlement?.status === "settled";
 
   const settlementReady =
     settlementLoadedDate === date;
@@ -482,11 +494,19 @@ export default function DailyAccountingClient({
           settlementData,
           fundAccountData,
           transferData,
+          statusData,
         ] = await Promise.all([
           getTransactions(bookId, date),
-          getDailySettlement(bookId, date),
+          isStaff
+            ? Promise.resolve(null)
+            : getDailySettlement(bookId, date),
           getFundAccounts(bookId),
-          getFundAccountTransfers(bookId, date),
+          canManage
+            ? getFundAccountTransfers(bookId, date)
+            : Promise.resolve([] as FundAccountTransfer[]),
+          isStaff
+            ? getBookDayStatus(bookId, date)
+            : Promise.resolve(null),
         ]);
 
         if (!active) return;
@@ -495,6 +515,7 @@ export default function DailyAccountingClient({
         setFundAccounts(fundAccountData);
         setFundTransfers(transferData);
         setSettlement(settlementData);
+        setStaffStatus(statusData);
         setSettlementLoadedDate(date);
         setLoadFailed(false);
       } catch {
@@ -517,7 +538,7 @@ export default function DailyAccountingClient({
     return () => {
       active = false;
     };
-  }, [bookId, date, reload]);
+  }, [bookId, date, reload, isStaff, canManage]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -825,6 +846,9 @@ export default function DailyAccountingClient({
     settlementUnavailable || isSettled;
 
   async function handleSettlement() {
+    if (!canManage) {
+      throw new Error("BOOK_ACCESS_DENIED");
+    }
     if (
       transferBusyRef.current ||
       operation.current ||
@@ -855,6 +879,9 @@ export default function DailyAccountingClient({
   }
 
   async function handleReopen(reason: string) {
+    if (role !== "owner") {
+      throw new Error("BOOK_ACCESS_DENIED");
+    }
     if (
       transferBusyRef.current ||
       operation.current ||
@@ -964,6 +991,52 @@ export default function DailyAccountingClient({
 
       </div>
 
+      {isStaff && (
+        <div className="rounded-xl border border-[#DDE5DB] bg-[#F7F8F3] p-4 text-sm">
+          <p className="font-semibold">
+            {language === "zh"
+              ? "员工记账模式"
+              : language === "ms"
+                ? "Mod Akaun Pekerja"
+                : "Staff Accounting Mode"}
+          </p>
+          <p className="mt-2">
+            {language === "zh"
+              ? "仅显示您自己的交易记录。"
+              : language === "ms"
+                ? "Hanya transaksi anda dipaparkan."
+                : "Only your own transactions are displayed."}
+          </p>
+          <p className="mt-2 font-semibold">
+            {loading || !settlementReady || loadFailed
+              ? (
+                  language === "zh"
+                    ? "结算状态暂不可用"
+                    : language === "ms"
+                      ? "Status belum tersedia"
+                      : "Settlement status unavailable"
+                )
+              : isSettled
+                ? (
+                    language === "zh"
+                      ? "已结算 — 只读"
+                      : language === "ms"
+                        ? "Ditutup — baca sahaja"
+                        : "Settled — read only"
+                  )
+                : (
+                    language === "zh"
+                      ? "账目开放"
+                      : language === "ms"
+                        ? "Akaun dibuka"
+                        : "Accounting open"
+                  )}
+          </p>
+        </div>
+      )}
+
+      {canManage && (
+      <>
       {/* Financial summary */}
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -1034,6 +1107,9 @@ export default function DailyAccountingClient({
         onCreated={handleTransferCreated}
         onBusyChange={handleTransferBusyChange}
       />
+
+      </>
+      )}
 
       {/* Add income and expense */}
 
@@ -1260,6 +1336,8 @@ export default function DailyAccountingClient({
 
       </div>
 
+      {canManage && (
+      <>
       <FundTransferList
         key={`transfer-list:${bookId}:${date}`}
         bookId={bookId}
@@ -1291,7 +1369,10 @@ export default function DailyAccountingClient({
         busy={busy || editorOpen || attachmentId !== null || attachmentBusy || transferBusy}
         onSettle={handleSettlement}
         onReopen={handleReopen}
+        canReopen={role === "owner"}
       />
+      </>
+      )}
 
       <dialog
         ref={attachmentDialogRef}

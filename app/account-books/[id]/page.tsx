@@ -1,3 +1,4 @@
+import BookMembers from "@/components/account-books/book-members";
 import { Suspense } from "react";
 
 import Link from "next/link";
@@ -70,7 +71,7 @@ async function AccountBookContent({
     .from("account_books")
     .select("*")
     .eq("id", id)
-    .eq("owner_id", user.id)
+
     .eq("is_archived", false)
     .maybeSingle();
 
@@ -81,6 +82,24 @@ async function AccountBookContent({
   if (!book) {
     notFound();
   }
+
+  const { data: role, error: roleError } =
+    await supabase.rpc("get_book_role", {
+      p_book_id: id,
+    });
+
+  if (roleError) {
+    throw new Error("BOOK_ROLE_LOAD_FAILED");
+  }
+
+  if (
+    role !== "owner" &&
+    role !== "manager" &&
+    role !== "staff"
+  ) {
+    notFound();
+  }
+
 
   const query = await searchParams;
 
@@ -142,6 +161,7 @@ async function AccountBookContent({
 
           </div>
 
+          {role !== "staff" && (
           <div className="flex flex-wrap gap-2">
 <Link
             href={`/account-books/${book.id}/history`}
@@ -157,11 +177,20 @@ async function AccountBookContent({
               Reports
             </Link>
 </div>
+          )}
 
         </div>
 
+        {role === "owner" && (
+          <BookMembers
+            key={`${user.id}:${book.id}:members`}
+            bookId={book.id}
+          />
+        )}
+
         <DailyAccountingClient
-          key={`${user.id}:${book.id}:${initialDate}`}
+          key={`${user.id}:${book.id}:${initialDate}:${role}`}
+          role={role}
           bookId={book.id}
           initialDate={initialDate}
         />

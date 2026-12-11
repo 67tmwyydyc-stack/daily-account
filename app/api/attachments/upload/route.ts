@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
       .from("account_books")
       .select("id")
       .eq("id", transaction.book_id)
-      .eq("owner_id", user.id)
+      
       .eq("is_archived", false)
       .maybeSingle();
 
@@ -195,24 +195,21 @@ export async function POST(request: NextRequest) {
     }
 
     const {
-      data: settlement,
-      error: settlementError,
-    } = await supabase
-      .from("daily_settlements")
-      .select("status")
-      .eq("book_id", book.id)
-      .eq(
-        "settlement_date",
-        transaction.transaction_date
-      )
-      .maybeSingle();
+      data: canModify,
+      error: permissionError,
+    } = await supabase.rpc(
+      "can_modify_transaction_attachment",
+      {
+        p_transaction_id: transaction.id,
+      }
+    );
 
-    if (settlementError) {
-      return fail("SETTLEMENT_CHECK_FAILED", 500);
+    if (permissionError) {
+      return fail("ATTACHMENT_PERMISSION_CHECK_FAILED", 500);
     }
 
-    if (settlement?.status === "settled") {
-      return fail("ACCOUNTING_DATE_SETTLED", 409);
+    if (canModify !== true) {
+      return fail("ATTACHMENT_ACCESS_DENIED", 403);
     }
 
     const admin = createAdminClient();

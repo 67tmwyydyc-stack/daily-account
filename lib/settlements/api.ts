@@ -284,3 +284,39 @@ export async function reopenAccountDay(
 
   return settlement;
 }
+
+export type BookDayStatus =
+  | "unsettled"
+  | "settled"
+  | "reopened";
+
+export async function getBookDayStatus(
+  bookId: string,
+  date: string
+): Promise<BookDayStatus> {
+  validateBookId(bookId);
+  validateDate(date, true);
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "get_book_day_status",
+    {
+      p_book_id: bookId,
+      p_date: date,
+    }
+  );
+
+  if (
+    error ||
+    (
+      data !== "unsettled" &&
+      data !== "settled" &&
+      data !== "reopened"
+    )
+  ) {
+    throw new Error("SETTLEMENT_STATUS_LOAD_FAILED");
+  }
+
+  return data;
+}

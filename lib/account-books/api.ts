@@ -48,9 +48,17 @@ function validateBookInput(
 export async function getAccountBooks(): Promise<AccountBook[]> {
   const supabase = createClient();
 
+  const { data: { user }, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error("AUTH_REQUIRED");
+  }
+
   const { data, error } = await supabase
     .from("account_books")
     .select(BOOK_COLUMNS)
+    .eq("owner_id", user.id)
     .order("is_favorite", { ascending: false })
     .order("name", { ascending: true })
     .order("id", { ascending: true });
@@ -162,4 +170,53 @@ export async function restoreAccountBook(
   return updateAccountBook(id, {
     is_archived: false,
   });
+}
+
+export type SharedBookRole = "manager" | "staff";
+
+export interface SharedBook {
+  book_id: string;
+  book_name: string;
+  currency: string;
+  member_role: SharedBookRole;
+  joined_at: string;
+}
+
+export async function getSharedBooks(): Promise<SharedBook[]> {
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "list_shared_books"
+  );
+
+  if (error || !Array.isArray(data)) {
+    throw new Error("SHARED_BOOKS_LOAD_FAILED");
+  }
+
+  return data.filter(
+    (book: SharedBook) =>
+      book.member_role === "manager" ||
+      book.member_role === "staff"
+  ) as SharedBook[];
+}
+
+export async function joinSharedBook(
+  code: string
+): Promise<void> {
+  const normalized = code.trim().toLowerCase();
+
+  if (!/^[0-9a-f]{32}$/.test(normalized)) {
+    throw new Error("INVALID_INVITATION_CODE");
+  }
+
+  const supabase = createClient();
+
+  const { error } = await supabase.rpc(
+    "accept_book_invitation",
+    { p_invitation_code: normalized }
+  );
+
+  if (error) {
+    throw new Error("JOIN_BOOK_FAILED");
+  }
 }

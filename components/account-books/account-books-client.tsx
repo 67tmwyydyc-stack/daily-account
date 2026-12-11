@@ -23,6 +23,7 @@ import {
 import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 import BookIcon from "./book-icon";
+import SharedBooks from "./shared-books";
 
 import {
   BOOK_TYPES,
@@ -747,6 +748,7 @@ export default function AccountBooksClient({
             </div>
           </>
         )}
+        <SharedBooks key={userId} />
       </div>
 
       <dialog

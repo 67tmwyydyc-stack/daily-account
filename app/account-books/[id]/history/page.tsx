@@ -52,7 +52,7 @@ async function HistoryContent({
     .from("account_books")
     .select("id,name,owner_id")
     .eq("id", id)
-    .eq("owner_id", user.id)
+
     .eq("is_archived", false)
     .maybeSingle();
 
@@ -63,6 +63,20 @@ async function HistoryContent({
   if (!book) {
     notFound();
   }
+
+  const { data: role, error: roleError } =
+    await supabase.rpc("get_book_role", {
+      p_book_id: id,
+    });
+
+  if (roleError) {
+    throw new Error("BOOK_ROLE_LOAD_FAILED");
+  }
+
+  if (role !== "owner" && role !== "manager") {
+    notFound();
+  }
+
 
   return (
     <main className="min-h-screen bg-[#F7F8F3] text-[#20382C]">

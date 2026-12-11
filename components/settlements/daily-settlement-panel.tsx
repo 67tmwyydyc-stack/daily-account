@@ -117,6 +117,7 @@ type Props = {
   busy: boolean;
   onSettle: () => Promise<void>;
   onReopen: (reason: string) => Promise<void>;
+  canReopen?: boolean;
 };
 
 export default function DailySettlementPanel({
@@ -128,6 +129,7 @@ export default function DailySettlementPanel({
   busy,
   onSettle,
   onReopen,
+  canReopen = true,
 }: Props) {
   const { language } = useLanguage();
   const t = translations[language];
@@ -170,6 +172,7 @@ export default function DailySettlementPanel({
     nextMode: "settle" | "reopen"
   ) {
     if (disabled || future) return;
+    if (nextMode === "reopen" && !canReopen) return;
 
     setReason("");
     setFailed(false);
@@ -178,6 +181,7 @@ export default function DailySettlementPanel({
 
   async function confirmAction() {
     if (disabled || future || !mode) return;
+    if (mode === "reopen" && !canReopen) return;
 
     if (
       mode === "reopen" &&
@@ -375,7 +379,7 @@ export default function DailySettlementPanel({
           {mode === null ? (
             <button
               type="button"
-              disabled={disabled || future}
+              disabled={disabled || future || (settled && !canReopen)}
               onClick={() =>
                 openConfirmation(
                   settled ? "reopen" : "settle"
