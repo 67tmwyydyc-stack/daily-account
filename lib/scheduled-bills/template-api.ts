@@ -59,3 +59,26 @@ export async function createBillTemplate(
 
   return data as BillTemplate;
 }
+
+export async function deactivateBillTemplate(
+  template: BillTemplate
+): Promise<void> {
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "deactivate_bill_template",
+    {
+      p_book_id: template.book_id,
+      p_template_id: template.id,
+      p_expected_updated_at: template.updated_at,
+    }
+  );
+
+  if (error || data !== true) {
+    throw new Error(
+      error?.message === "TEMPLATE_IN_USE"
+        ? "TEMPLATE_IN_USE"
+        : "TEMPLATE_REMOVE_FAILED"
+    );
+  }
+}
