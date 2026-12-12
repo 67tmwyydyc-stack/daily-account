@@ -87,23 +87,52 @@ export async function savePinSettings(
   return data as number;
 }
 
+export async function getPinLockVersion(
+  userId: string,
+  bookId: string,
+  sessionId: string
+): Promise<number> {
+  const admin = createAdminClient();
+
+  const { data, error } = await admin.rpc(
+    "get_book_pin_lock_version",
+    {
+      p_user_id: userId,
+      p_book_id: bookId,
+      p_session_id: sessionId,
+    }
+  );
+
+  if (
+    error ||
+    !Number.isSafeInteger(data) ||
+    data < 0
+  ) {
+    throw new Error("PIN_REQUEST_FAILED");
+  }
+
+  return data as number;
+}
+
 export async function unlockPinSession(
   userId: string,
   bookId: string,
   sessionId: string,
   version: number,
-  hash: string
+  hash: string,
+  lockVersion: number
 ): Promise<boolean> {
   const admin = createAdminClient();
 
   const { data, error } = await admin.rpc(
-    "unlock_book_pin_session",
+    "unlock_book_pin_session_secure",
     {
       p_user_id: userId,
       p_book_id: bookId,
       p_session_id: sessionId,
       p_expected_version: version,
       p_expected_hash: hash,
+      p_expected_lock_version: lockVersion,
     }
   );
 

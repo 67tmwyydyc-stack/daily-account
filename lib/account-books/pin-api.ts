@@ -41,6 +41,7 @@ type PinRequest =
       bookId: string;
       currentPin: string;
       pin: string;
+      password: string;
     }
   | {
       action: "lock";
@@ -100,13 +101,15 @@ export function resetBookPin(
 export function changeBookPin(
   bookId: string,
   currentPin: string,
-  pin: string
+  pin: string,
+  password: string
 ) {
   return sendPinRequest({
     action: "change",
     bookId,
     currentPin,
     pin,
+    password,
   });
 }
 

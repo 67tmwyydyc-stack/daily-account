@@ -1,3 +1,4 @@
+import { withPinConcurrency } from "./pin-concurrency";
 import { isBookPin } from "./pin-config";
 import { hashBookPin } from "./pin-crypto";
 
@@ -78,7 +79,7 @@ export async function prepareOwnerPinChange(
     throw new Error("REAUTH_FAILED");
   }
 
-  const hash = await hashBookPin(pin);
+  const hash = await withPinConcurrency(() => hashBookPin(pin));
 
   return {
     async commit() {

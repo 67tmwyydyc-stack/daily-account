@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -51,31 +52,40 @@ export default function BookPinGuard({
 
   const [revision, setRevision] = useState(0);
 
+  const requestGeneration = useRef(0);
+
   function refresh() {
+    requestGeneration.current++;
     setStatus("checking");
     setRevision((value) => value + 1);
   }
 
   useEffect(() => {
     let disposed = false;
-    let generation = 0;
+    let effectGeneration = requestGeneration.current;
+    let latestRequest = 0;
 
     async function check() {
-      const current = ++generation;
+      if (disposed || effectGeneration !== requestGeneration.current) {
+        return;
+      }
+
+      const current = requestGeneration.current;
+      const requestId = ++latestRequest;
 
       try {
         const next = await getBookPinStatus(bookId);
 
         if (
           !disposed &&
-          current === generation
+          current === requestGeneration.current && requestId === latestRequest
         ) {
           setStatus(next);
         }
       } catch {
         if (
           !disposed &&
-          current === generation
+          current === requestGeneration.current && requestId === latestRequest
         ) {
           setStatus("unavailable");
         }
@@ -83,7 +93,7 @@ export default function BookPinGuard({
     }
 
     function offline() {
-      generation++;
+      latestRequest++;
       setStatus("unavailable");
     }
 

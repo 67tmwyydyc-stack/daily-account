@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { createClient } from "@/lib/supabase/server";
+import { getSecureBookActor } from "@/lib/account-books/secure-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateLogoContent } from "@/lib/account-books/logo-validation";
 import { BUSINESS_LOGO_MAX_BYTES } from "@/lib/account-books/business-config";
@@ -36,16 +36,13 @@ async function handle(
       return fail("INVALID_ORIGIN", 403);
     }
 
-    const supabase = await createClient();
+    const actor = await getSecureBookActor().catch(() => null);
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!actor) {
       return fail("UNAUTHORIZED", 401);
     }
+
+    const user = { id: actor.userId };
 
     const bookId =
       request.nextUrl.searchParams.get("bookId")?.toLowerCase();
@@ -57,9 +54,10 @@ async function handle(
     const admin = createAdminClient();
 
     const permission = await admin.rpc(
-      "can_actor_manage_book_logo",
+      "can_actor_manage_book_logo_secure",
       {
         p_user_id: user.id,
+        p_session_id: actor.sessionId,
         p_book_id: bookId,
       }
     );
@@ -115,6 +113,7 @@ async function handle(
         "remove_book_logo",
         {
           p_user_id: user.id,
+        p_session_id: actor.sessionId,
           p_book_id: bookId,
           p_expected_path: oldPath,
         }
@@ -220,6 +219,7 @@ async function handle(
       "save_book_logo",
       {
         p_user_id: user.id,
+        p_session_id: actor.sessionId,
         p_book_id: bookId,
         p_storage_path: storagePath,
         p_mime_type: mime,

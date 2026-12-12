@@ -1,3 +1,4 @@
+import { canUsePasswordPinReauth } from "@/lib/account-books/pin-reauth-security";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
@@ -16,6 +17,10 @@ export async function verifyPinOwnerPassword(
   userId: string,
   password: string
 ): Promise<boolean> {
+  if (!(await canUsePasswordPinReauth(userId))) {
+    return false;
+  }
+
   if (!isReauthPassword(password)) {
     return false;
   }

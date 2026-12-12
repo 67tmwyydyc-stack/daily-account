@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 
-import { createClient } from "@/lib/supabase/server";
+import { getSecureBookActor } from "@/lib/account-books/secure-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import {
@@ -44,16 +44,14 @@ export async function POST(request: NextRequest) {
       return fail("INVALID_ORIGIN", 403);
     }
 
-    const supabase = await createClient();
+    const actor = await getSecureBookActor().catch(() => null);
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!actor) {
       return fail("UNAUTHORIZED", 401);
     }
+
+    const supabase = actor.supabase;
+    const user = { id: actor.userId };
 
     const contentType =
       request.headers.get("content-type") || "";
@@ -214,6 +212,23 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
 
+    const securePermission = await admin.rpc(
+      "can_actor_modify_attachment_secure",
+      {
+        p_user_id: user.id,
+        p_transaction_id: transactionId,
+        p_session_id: actor.sessionId,
+      }
+    );
+
+    if (securePermission.error) {
+      return fail("ATTACHMENT_PERMISSION_CHECK_FAILED", 500);
+    }
+
+    if (securePermission.data !== true) {
+      return fail("ATTACHMENT_ACCESS_DENIED", 403);
+    }
+
     const attachmentId = randomUUID();
 
     const storagePath = [
@@ -243,6 +258,7 @@ export async function POST(request: NextRequest) {
       "register_transaction_attachment",
       {
         p_user_id: user.id,
+        p_session_id: actor.sessionId,
         p_attachment_id: attachmentId,
         p_transaction_id: transactionId,
         p_file_name: file.name.trim(),

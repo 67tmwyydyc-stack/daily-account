@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getSecureBookActor } from "@/lib/account-books/secure-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID_PATTERN =
@@ -32,16 +32,14 @@ export async function POST(request: NextRequest) {
       return fail("INVALID_ORIGIN", 403);
     }
 
-    const supabase = await createClient();
+    const actor = await getSecureBookActor().catch(() => null);
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
+    if (!actor) {
       return fail("UNAUTHORIZED", 401);
     }
+
+    const supabase = actor.supabase;
+    const user = { id: actor.userId };
 
     const contentType =
       request.headers.get("content-type") || "";
@@ -196,6 +194,7 @@ export async function POST(request: NextRequest) {
       "remove_transaction_attachment",
       {
         p_user_id: user.id,
+        p_session_id: actor.sessionId,
         p_attachment_id: attachmentId,
       }
     );

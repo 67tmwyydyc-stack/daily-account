@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -79,6 +80,42 @@ export default function BookPinSettings({
 
   const running = useRef(false);
 
+  const [managementEnabled, setManagementEnabled] =
+    useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadAvailability() {
+      try {
+        const response = await fetch("/api/book-pin", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        const result = await response.json();
+
+        if (!controller.signal.aborted) {
+          setManagementEnabled(
+            response.ok &&
+            result.success === true &&
+            result.managementEnabled === true
+          );
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setManagementEnabled(false);
+        }
+      }
+    }
+
+    void loadAvailability();
+
+    return () => controller.abort();
+  }, []);
+
   function clearFields() {
     setPin("");
     setConfirm("");
@@ -119,10 +156,7 @@ export default function BookPinSettings({
       return;
     }
 
-    if (
-      mode !== "change" &&
-      !password
-    ) {
+    if (!password) {
       setMessage(t.reauthRequired);
       return;
     }
@@ -140,7 +174,8 @@ export default function BookPinSettings({
         await changeBookPin(
           bookId,
           currentPin,
-          pin
+          pin,
+          password
         );
       }
 
@@ -173,6 +208,10 @@ export default function BookPinSettings({
       running.current = false;
       setBusy(false);
     }
+  }
+
+  if (!managementEnabled) {
+    return null;
   }
 
   const buttonClass =
@@ -227,14 +266,15 @@ export default function BookPinSettings({
           onSubmit={submit}
           className="space-y-4 border-t pt-4"
         >
-          {mode === "change" ? (
+          {mode === "change" && (
             <PinInput
               label={e.current}
               value={currentPin}
               onChange={setCurrentPin}
               disabled={busy}
             />
-          ) : (
+          )}
+
             <label className="block space-y-2">
               <span className="text-sm font-medium">
                 {t.password}
@@ -257,7 +297,6 @@ export default function BookPinSettings({
                 {t.passwordHint}
               </span>
             </label>
-          )}
 
           <PinInput
             label={t.newPin}

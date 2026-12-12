@@ -1,3 +1,9 @@
+import {
+  isReauthPassword,
+  verifyPinOwnerPassword,
+} from "@/lib/account-books/pin-reauth";
+import { prepareOwnerPinChange } from "@/lib/account-books/pin-owner";
+import { isBookPinManagementEnabled } from "@/lib/account-books/pin-feature";
 import type { NextRequest } from "next/server";
 import { withPinConcurrency } from "@/lib/account-books/pin-concurrency";
 
@@ -28,6 +34,7 @@ import {
   consumePinAttempt,
   savePinSettings,
   unlockPinSession,
+  getPinLockVersion,
 } from "@/lib/account-books/pin-server";
 
 import {
@@ -53,7 +60,19 @@ export async function POST(request: NextRequest) {
     const action = body.action;
 
     if (
+      (
+        action === "setup" ||
+        action === "change" ||
+        action === "reset"
+      ) &&
+      !isBookPinManagementEnabled()
+    ) {
+      return pinFailure("BOOK_ACCESS_DENIED", 403);
+    }
+
+    if (
       action !== "setup" &&
+      action !== "reset" &&
       action !== "change" &&
       action !== "unlock" &&
       action !== "lock"
@@ -98,22 +117,37 @@ export async function POST(request: NextRequest) {
     }
 
     if (
-      (action === "setup" || action === "change") &&
+      (action === "setup" || action === "change" || action === "reset") &&
       role !== "owner"
     ) {
       return pinFailure("BOOK_ACCESS_DENIED", 403);
     }
 
+    const lockVersion =
+      action === "unlock"
+        ? await getPinLockVersion(
+            actor.userId,
+            bookId,
+            actor.sessionId
+          )
+        : 0;
+
     const settings = await getPinSettings(bookId);
 
-    if (action === "setup") {
-      if (settings) {
-        return pinFailure("PIN_ALREADY_ENABLED", 409);
-      }
+    if (action === "setup" || action === "reset") {
+      const prepared = await prepareOwnerPinChange(
+        actor,
+        bookId,
+        action,
+        body.pin,
+        body.password
+      );
 
-      // Setup is deliberately disabled until
-      // account reauthentication is implemented.
-      return pinFailure("REAUTH_REQUIRED", 403);
+      await prepared.commit();
+
+      return pinSuccess({
+        requiresUnlock: true,
+      });
     }
 
     if (!settings) {
@@ -137,6 +171,19 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "change") {
+      if (!isReauthPassword(body.password)) {
+        return pinFailure("REAUTH_REQUIRED", 403);
+      }
+
+      const verified = await verifyPinOwnerPassword(
+        actor.userId,
+        body.password
+      );
+
+      if (!verified) {
+        return pinFailure("REAUTH_FAILED", 403);
+      }
+
       const currentPin = body.currentPin;
 
       if (!isBookPin(currentPin)) {
@@ -182,7 +229,8 @@ export async function POST(request: NextRequest) {
       bookId,
       actor.sessionId,
       settings.version,
-      settings.hash
+      settings.hash,
+      lockVersion
     );
 
     if (!unlocked) {
@@ -193,6 +241,18 @@ export async function POST(request: NextRequest) {
       status: "unlocked",
     });
 
+  } catch (error) {
+    return handlePinError(error);
+  }
+}
+
+export async function GET() {
+  try {
+    await getPinActor();
+
+    return pinSuccess({
+      managementEnabled: isBookPinManagementEnabled(),
+    });
   } catch (error) {
     return handlePinError(error);
   }
