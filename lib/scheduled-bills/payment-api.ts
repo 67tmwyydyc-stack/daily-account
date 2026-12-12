@@ -1,7 +1,8 @@
-﻿import { createClient } from "@/lib/supabase/client";
+import { parseBillPaymentCents } from "@/lib/scheduled-bills/payment-validation";
+import { createClient } from "@/lib/supabase/client";
 
 import {
-  parseAmountToCents,
+
   isValidTransactionDate,
   getMalaysiaDate,
 } from "@/lib/transactions/config";
@@ -84,7 +85,7 @@ export async function recordBillPayment(
     throw new Error("INVALID_PAYMENT");
   }
 
-  const cents = parseAmountToCents(input.amount);
+  const cents = parseBillPaymentCents(input.amount);
 
   if (cents === null) {
     throw new Error("INVALID_PAYMENT_AMOUNT");

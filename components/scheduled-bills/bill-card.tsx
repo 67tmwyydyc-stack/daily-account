@@ -1,5 +1,7 @@
 "use client";
 
+import { getBillDisplayAmount } from "@/lib/scheduled-bills/outstanding";
+
 import type {
   ScheduledBill,
 } from "@/lib/scheduled-bills/config";
@@ -38,7 +40,7 @@ export default function BillCard({
   const amount = new Intl.NumberFormat("en-MY", {
     style: "currency",
     currency: "MYR",
-  }).format(Number(bill.amount));
+  }).format(getBillDisplayAmount(bill));
 
   const statusLabels = {
     pending: t.pending,
@@ -115,6 +117,15 @@ export default function BillCard({
         }
       >
         {amount}
+        {bill.status === "partially_paid" && (
+          <span className="block text-[10px] font-normal text-gray-500">
+            {language === "zh"
+              ? "剩余金额"
+              : language === "ms"
+                ? "Baki"
+                : "Remaining"}
+          </span>
+        )}
       </p>
     </button>
   );

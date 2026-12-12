@@ -1,4 +1,7 @@
-﻿"use client";
+"use client";
+
+import { parseBillPaymentCents } from "@/lib/scheduled-bills/payment-validation";
+
 
 import { useRef, useState } from "react";
 import type { ScheduledBill } from "@/lib/scheduled-bills/config";
@@ -9,7 +12,7 @@ import { billPaymentTranslations } from "@/lib/scheduled-bills/payment-translati
 import { BILL_PAYMENT_ENABLED } from "@/lib/scheduled-bills/payment-feature";
 import {
   getMalaysiaDate,
-  parseAmountToCents,
+
   isValidTransactionDate,
 } from "@/lib/transactions/config";
 import PaymentAccountSelect from "./payment-account-select";
@@ -40,7 +43,7 @@ export default function BillPaymentForm({
 
   const running = useRef(false);
 
-  const cents = parseAmountToCents(amount);
+  const cents = parseBillPaymentCents(amount);
 
   const valid =
     cents !== null &&

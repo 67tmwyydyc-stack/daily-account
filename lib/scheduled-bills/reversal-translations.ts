@@ -1,0 +1,32 @@
+﻿export const reversalTranslations = {
+  zh: {
+    reverse: "撤销付款记录",
+    reversed: "已撤销",
+    reason: "撤销原因",
+    confirm: "确认撤销",
+    cancel: "取消",
+    warning: "撤销后将恢复账单剩余金额，并同步每日账目。",
+    settled: "已结算的日期不能直接撤销。",
+    disabled: "撤销功能暂未开放。",
+  },
+  en: {
+    reverse: "Reverse Payment Record",
+    reversed: "Reversed",
+    reason: "Reason",
+    confirm: "Confirm Reversal",
+    cancel: "Cancel",
+    warning: "Reversal restores the outstanding amount and updates daily accounting.",
+    settled: "Settled transactions cannot be reversed directly.",
+    disabled: "Reversal is not enabled yet.",
+  },
+  ms: {
+    reverse: "Batalkan Rekod Bayaran",
+    reversed: "Dibatalkan",
+    reason: "Sebab Pembatalan",
+    confirm: "Sahkan Pembatalan",
+    cancel: "Batal",
+    warning: "Pembatalan memulihkan baki bil dan mengemas kini akaun harian.",
+    settled: "Transaksi yang telah ditutup tidak boleh dibatalkan secara langsung.",
+    disabled: "Fungsi pembatalan belum diaktifkan.",
+  },
+} as const;
