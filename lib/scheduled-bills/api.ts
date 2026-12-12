@@ -8,7 +8,7 @@ import {
 } from "./config";
 
 const BILL_COLUMNS =
-  "id,book_id,created_by,bill_type,title,category,amount,due_date,notes,status,created_at,updated_at";
+  "id,book_id,created_by,bill_type,title,category,amount,due_date,notes,paid_amount,status,created_at,updated_at";
 
 const PAGE_SIZE = 50;
 

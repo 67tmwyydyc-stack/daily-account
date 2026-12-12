@@ -26,6 +26,7 @@ export interface ScheduledBill {
   amount: number;
   due_date: string;
   notes: string;
+  paid_amount: number;
   status: BillStatus;
   created_at: string;
   updated_at: string;

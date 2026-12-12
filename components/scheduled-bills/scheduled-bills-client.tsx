@@ -18,6 +18,7 @@ import {
 } from "@/lib/scheduled-bills/translations";
 
 import BillForm from "./bill-form";
+import BillPaymentSummary from "./bill-payment-summary";
 import BillCard from "./bill-card";
 import UpcomingBills from "./upcoming-bills";
 
@@ -317,9 +318,10 @@ function ScheduledBillsContent({
               {selected.title}
             </h3>
 
-            <p className="text-2xl font-bold text-[#174D3B]">
-              RM {Number(selected.amount).toFixed(2)}
-            </p>
+            <BillPaymentSummary
+              bill={selected}
+              language={language}
+            />
 
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
