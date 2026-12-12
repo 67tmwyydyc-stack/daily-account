@@ -27,6 +27,7 @@ import { isBusinessBook } from "@/lib/account-books/business-config";
 import BusinessBookBadge from "@/components/account-books/business-book-badge";
 
 import DailyAccountingClient from "@/components/transactions/daily-accounting-client";
+import BillDashboard from "@/components/scheduled-bills/bill-dashboard";
 
 import {
   getMalaysiaDate,
@@ -216,6 +217,11 @@ async function AccountBookContent({
             bookId={book.id}
             initialDate={initialDate}
           />
+          {role !== "staff" && (
+            <div className="mt-8">
+              <BillDashboard bookId={book.id} />
+            </div>
+          )}
         </SecureBookAccess>
 
       </div>
