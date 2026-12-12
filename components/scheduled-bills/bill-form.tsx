@@ -6,6 +6,8 @@ import { createBillWithOptions } from "@/lib/scheduled-bills/creation-api";
 import type { BillCreationMode, BillFrequency } from "@/lib/scheduled-bills/recurring-config";
 import BillCreationModeSelect from "./bill-creation-mode-select";
 import BillTemplatePicker from "./bill-template-picker";
+import { createRecurringBillAtomic } from "@/lib/scheduled-bills/recurring-creation-api";
+import { RECURRING_BILL_ENABLED } from "@/lib/scheduled-bills/recurring-config";
 
 import {
   type BillType,
@@ -65,6 +67,7 @@ export default function BillForm({
   const [frequency, setFrequency] = useState<BillFrequency>("monthly");
   const requestId = useRef<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [endDate, setEndDate] = useState("");
 
   const fieldClass =
     "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
@@ -106,20 +109,40 @@ export default function BillForm({
         await updateScheduledBill(bill, input);
       } else {
         if (mode === "recurring") {
-          throw new Error("RECURRING_DISABLED");
+          if (
+            !RECURRING_BILL_ENABLED ||
+            dueDate < getMalaysiaToday() ||
+            (endDate && (
+              !isValidBillDate(endDate) ||
+              endDate < dueDate
+            ))
+          ) {
+            throw new Error("INVALID_RECURRING_RULE");
+          }
         }
 
         requestId.current ??= crypto.randomUUID();
 
-        await createBillWithOptions(
-          {
-            ...input,
-            book_id: bookId,
-            bill_type: billType,
-          },
-          mode,
-          requestId.current
-        );
+        const creationInput = {
+          ...input,
+          book_id: bookId,
+          bill_type: billType,
+        };
+
+        if (mode === "recurring") {
+          await createRecurringBillAtomic(
+            creationInput,
+            frequency,
+            endDate || null,
+            requestId.current
+          );
+        } else {
+          await createBillWithOptions(
+            creationInput,
+            mode,
+            requestId.current
+          );
+        }
       }
 
       onSaved();
@@ -226,6 +249,35 @@ export default function BillForm({
             />
           </label>
         </div>
+
+        {!bill && mode === "recurring" && (
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-gray-700">
+              {language === "zh"
+                ? "结束日期（可选）"
+                : language === "ms"
+                  ? "Tarikh tamat (pilihan)"
+                  : "End date (optional)"}
+            </span>
+
+            <input
+              type="date"
+              min={dueDate}
+              max="9999-12-31"
+              value={endDate}
+              className={fieldClass}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+
+            <p className="text-xs text-gray-500">
+              {language === "zh"
+                ? "不填写则持续重复，直到手动暂停。"
+                : language === "ms"
+                  ? "Biarkan kosong untuk berulang sehingga dijeda."
+                  : "Leave blank to repeat until paused."}
+            </p>
+          </label>
+        )}
 
         <label className="block space-y-1">
           <span className="text-sm font-medium text-gray-700">

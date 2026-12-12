@@ -19,6 +19,7 @@ import {
 
 import BillForm from "./bill-form";
 import BillTemplateManager from "./bill-template-manager";
+import RecurringBillManager from "./recurring-bill-manager";
 import BillPaymentPanel from "./bill-payment-panel";
 import BillPaymentSummary from "./bill-payment-summary";
 import BillCard from "./bill-card";
@@ -299,6 +300,27 @@ function ScheduledBillsContent({
 
             <div className="mt-3">
               <BillTemplateManager
+                key={`${bookId}:${type}:${revision}`}
+                bookId={bookId}
+                billType={type}
+                language={language}
+              />
+            </div>
+          </details>
+        )}
+
+        {!form && !selected && (
+          <details className="rounded-xl border border-gray-200 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-[#174D3B]">
+              {language === "zh"
+                ? "重复账单管理"
+                : language === "ms"
+                  ? "Bil Berulang"
+                  : "Recurring Bills"}
+            </summary>
+
+            <div className="mt-3">
+              <RecurringBillManager
                 key={`${bookId}:${type}:${revision}`}
                 bookId={bookId}
                 billType={type}
