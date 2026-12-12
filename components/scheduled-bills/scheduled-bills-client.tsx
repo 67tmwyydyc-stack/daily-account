@@ -18,6 +18,7 @@ import {
 } from "@/lib/scheduled-bills/translations";
 
 import BillForm from "./bill-form";
+import BillPaymentPanel from "./bill-payment-panel";
 import BillPaymentSummary from "./bill-payment-summary";
 import BillCard from "./bill-card";
 import UpcomingBills from "./upcoming-bills";
@@ -348,6 +349,13 @@ function ScheduledBillsContent({
                 {selected.notes}
               </p>
             )}
+
+            <BillPaymentPanel
+              key={`${selected.id}:${selected.updated_at}`}
+              bill={selected}
+              language={language}
+              onSaved={refresh}
+            />
 
             {selected.status === "pending" && (
               <div className="flex flex-wrap gap-2">
