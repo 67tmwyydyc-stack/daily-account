@@ -1,4 +1,4 @@
-﻿import type { BillType } from "./config";
+import type { BillType } from "./config";
 
 export const BILL_FREQUENCIES = [
   "weekly",
@@ -39,6 +39,7 @@ export type RecurringBillRule = {
   next_due_date: string;
   end_date: string | null;
   anchor_day: number;
+  completed_at: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

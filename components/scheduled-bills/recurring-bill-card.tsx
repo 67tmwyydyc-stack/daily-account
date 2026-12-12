@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type {
   RecurringBillRule,
@@ -30,6 +30,15 @@ export default function RecurringBillCard({
 }: Props) {
   const t = recurringTranslations[language];
 
+  const completed = Boolean(rule.completed_at);
+
+  const completedLabel =
+    language === "zh"
+      ? "已结束"
+      : language === "ms"
+        ? "Selesai"
+        : "Completed";
+
   return (
     <article className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4">
       <div className="flex items-start justify-between gap-3">
@@ -49,7 +58,7 @@ export default function RecurringBillCard({
             ? "bg-emerald-50 text-emerald-700"
             : "bg-gray-100 text-gray-600")
         }>
-          {rule.is_active ? t.active : t.paused}
+          {completed ? completedLabel : rule.is_active ? t.active : t.paused}
         </span>
       </div>
 
@@ -75,11 +84,11 @@ export default function RecurringBillCard({
 
       <button
         type="button"
-        disabled={busy || !RECURRING_BILL_ENABLED}
+        disabled={completed || busy || !RECURRING_BILL_ENABLED}
         onClick={onToggle}
         className="w-full rounded-xl border border-gray-200 p-3 text-sm font-medium disabled:opacity-40"
       >
-        {rule.is_active ? t.pause : t.resume}
+        {completed ? completedLabel : rule.is_active ? t.pause : t.resume}
       </button>
     </article>
   );
