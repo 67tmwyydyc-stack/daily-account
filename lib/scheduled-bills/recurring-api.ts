@@ -1,0 +1,117 @@
+﻿import { createClient } from "@/lib/supabase/client";
+
+import type {
+  BillFrequency,
+  RecurringBillRule,
+} from "./recurring-config";
+
+import {
+  RECURRING_BILL_ENABLED,
+} from "./recurring-config";
+
+export type CreateRecurringRuleInput = {
+  bookId: string;
+  templateId: string;
+  frequency: BillFrequency;
+  startDate: string;
+  endDate?: string | null;
+};
+
+export async function getRecurringRules(
+  bookId: string
+): Promise<RecurringBillRule[]> {
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("scheduled_bill_recurring_rules")
+    .select("*")
+    .eq("book_id", bookId)
+    .order("next_due_date")
+    .order("id")
+    .limit(100);
+
+  if (error) {
+    throw new Error("RECURRING_RULES_LOAD_FAILED");
+  }
+
+  return (data ?? []) as RecurringBillRule[];
+}
+
+export async function createRecurringRule(
+  input: CreateRecurringRuleInput
+): Promise<RecurringBillRule> {
+  if (!RECURRING_BILL_ENABLED) {
+    throw new Error("RECURRING_DISABLED");
+  }
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "create_recurring_bill_rule",
+    {
+      p_book_id: input.bookId,
+      p_template_id: input.templateId,
+      p_frequency: input.frequency,
+      p_start_date: input.startDate,
+      p_end_date: input.endDate ?? null,
+    }
+  );
+
+  if (error || !data) {
+    throw new Error("RECURRING_CREATE_FAILED");
+  }
+
+  return data as RecurringBillRule;
+}
+
+export async function generateRecurringBills(
+  bookId: string,
+  ruleId: string
+): Promise<number> {
+  if (!RECURRING_BILL_ENABLED) {
+    throw new Error("RECURRING_DISABLED");
+  }
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "generate_recurring_bills",
+    {
+      p_book_id: bookId,
+      p_rule_id: ruleId,
+    }
+  );
+
+  if (error || !Number.isInteger(data)) {
+    throw new Error("RECURRING_GENERATE_FAILED");
+  }
+
+  return data as number;
+}
+
+export async function setRecurringRuleActive(
+  rule: RecurringBillRule,
+  active: boolean
+): Promise<RecurringBillRule> {
+  if (!RECURRING_BILL_ENABLED) {
+    throw new Error("RECURRING_DISABLED");
+  }
+
+  const supabase = createClient();
+
+  const { data, error } = await supabase.rpc(
+    "set_recurring_bill_active",
+    {
+      p_book_id: rule.book_id,
+      p_rule_id: rule.id,
+      p_active: active,
+      p_expected_updated_at: rule.updated_at,
+    }
+  );
+
+  if (error || !data) {
+    throw new Error("RECURRING_UPDATE_FAILED");
+  }
+
+  return data as RecurringBillRule;
+}
