@@ -1,4 +1,4 @@
-﻿import {
+import {
   BUDGET_WARNING_PERCENT,
   MAX_MONTHLY_BUDGET_CENTS,
 } from "./config";

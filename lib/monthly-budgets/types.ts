@@ -1,4 +1,4 @@
-﻿export type BudgetScope =
+export type BudgetScope =
   | "total"
   | "category";
 

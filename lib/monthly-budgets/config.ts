@@ -1,4 +1,4 @@
-﻿export const MONTHLY_BUDGET_FEATURES = {
+export const MONTHLY_BUDGET_FEATURES = {
   enabled: false,
   editing: false,
 } as const;
