@@ -1,0 +1,32 @@
+export const claimReceiptTranslations = {
+  zh: {
+    title: "报销凭证",
+    add: "添加凭证",
+    remove: "移除凭证",
+    empty: "暂无凭证",
+    private: "凭证仅供获授权人员查看。",
+    limit: "每笔最多10个文件，单个最大5MB。",
+    invalid: "文件不符合上传要求。",
+    unavailable: "凭证上传暂未开放。",
+  },
+  en: {
+    title: "Claim Receipts",
+    add: "Add Receipt",
+    remove: "Remove Receipt",
+    empty: "No receipts",
+    private: "Receipts are visible only to authorized users.",
+    limit: "Up to 10 files per claim, 5MB each.",
+    invalid: "The file does not meet upload requirements.",
+    unavailable: "Receipt uploads are not available yet.",
+  },
+  ms: {
+    title: "Resit Tuntutan",
+    add: "Tambah Resit",
+    remove: "Buang Resit",
+    empty: "Tiada resit",
+    private: "Resit hanya boleh dilihat oleh pengguna yang dibenarkan.",
+    limit: "Maksimum 10 fail setiap tuntutan, 5MB setiap fail.",
+    invalid: "Fail tidak memenuhi syarat muat naik.",
+    unavailable: "Muat naik resit belum tersedia.",
+  },
+} as const;
