@@ -14,11 +14,7 @@ const transitions: Record<
     "rejected",
     "withdrawn",
   ],
-  information_required: [
-    "submitted",
-    "withdrawn",
-    "rejected",
-  ],
+  information_required: ["submitted", "withdrawn"],
   approved: [],
   partially_approved: [],
   rejected: [],
