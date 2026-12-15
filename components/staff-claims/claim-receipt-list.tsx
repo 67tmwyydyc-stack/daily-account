@@ -1,57 +1,73 @@
 import type {
-  ClaimReceipt,
-} from "@/lib/staff-claims/receipt-types";
+  ClaimReceiptItem,
+} from "@/lib/staff-claims/receipt-list-normalize";
 
 import {
   claimReceiptTranslations,
 } from "@/lib/staff-claims/receipt-translations";
 
+import {
+  formatClaimStorageBytes,
+} from "@/lib/staff-claims/receipt-storage-engine";
+
 type Props = {
-  receipts: ClaimReceipt[];
-  language: "zh" | "en" | "ms";
+  items: ClaimReceiptItem[];
+  language: keyof typeof claimReceiptTranslations;
 };
 
 export default function ClaimReceiptList({
-  receipts,
+  items,
   language,
 }: Props) {
   const t = claimReceiptTranslations[language];
 
   return (
-    <section className="rounded-2xl border border-[#DDE5DB] bg-white p-4">
-      <h3 className="font-semibold text-[#174D3B]">
-        {t.title}
-      </h3>
+    <section className="space-y-3 rounded-2xl border p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">
+          {t.title}
+        </h2>
 
-      <p className="mt-2 text-xs text-slate-500">
-        {t.private}
-      </p>
+        <span className="text-xs text-gray-500">
+          {items.length}
+        </span>
+      </div>
 
-      {receipts.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">
+      {items.length === 0 && (
+        <p className="text-sm text-gray-500">
           {t.empty}
         </p>
-      ) : (
-        <ul className="mt-4 space-y-2">
-          {receipts.map(receipt => (
-            <li
-              key={receipt.id}
-              className="rounded-xl border p-3"
-            >
-              <p className="break-all text-sm font-medium">
-                {receipt.originalName}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {receipt.mimeType} ·{" "}
-                {(receipt.sizeBytes / 1024).toFixed(1)} KB
-              </p>
-            </li>
-          ))}
-        </ul>
       )}
 
-      <p className="mt-4 text-xs text-slate-500">
-        {t.limit}
+      {items.map(item => (
+        <div
+          key={item.id}
+          className="flex items-center gap-3 rounded-xl border p-3"
+        >
+          <div className="rounded-lg bg-gray-100 p-3 text-xs font-bold text-gray-700">
+            {item.mimeType === "application/pdf"
+              ? "PDF"
+              : "IMG"}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">
+              {item.originalName}
+            </p>
+
+            <p className="text-xs text-gray-500">
+              {formatClaimStorageBytes(item.sizeBytes)}
+            </p>
+          </div>
+
+          <span className="text-xs text-gray-500">
+            {t.private}
+          </span>
+        </div>
+      ))}
+
+      <p className="text-xs text-gray-500">
+        {t.uploadDisabled}
       </p>
     </section>
   );
