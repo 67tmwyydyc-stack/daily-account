@@ -11,10 +11,14 @@ export default function BudgetCard({
   item,
   language,
   categoryLabel,
+  onEdit,
+  onRemove,
 }: {
   item: BudgetOverviewItem;
   language: Language;
   categoryLabel?: string;
+  onEdit?: () => void;
+  onRemove?: () => void;
 }) {
   const t = monthlyBudgetTranslations[language];
   const { budget, usage } = item;
@@ -71,6 +75,33 @@ export default function BudgetCard({
           )}
         </p>
       </div>
+      {(onEdit || onRemove) && (
+        <div className="flex gap-2 border-t pt-3">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="min-h-11 flex-1 rounded-lg border text-sm"
+            >
+              {t.edit}
+            </button>
+          )}
+
+          {onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="min-h-11 flex-1 rounded-lg border border-red-200 text-sm text-red-700"
+            >
+              {{
+                zh: "移除",
+                en: "Remove",
+                ms: "Buang",
+              }[language]}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

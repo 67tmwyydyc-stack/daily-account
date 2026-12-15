@@ -1,4 +1,4 @@
-import type { MonthlyBudgetSnapshot } from "@/lib/monthly-budgets/types";
+import type { MonthlyBudgetSnapshot, MonthlyBudget } from "@/lib/monthly-budgets/types";
 import { buildBudgetOverview } from "@/lib/monthly-budgets/overview";
 import { monthlyBudgetTranslations } from "@/lib/monthly-budgets/translations";
 import { formatFinancialCents } from "@/lib/financial-calendar/money";
@@ -9,9 +9,13 @@ type Language = keyof typeof monthlyBudgetTranslations;
 
 export default function BudgetOverview({
   snapshot,
+  onEdit,
+  onRemove,
   language,
 }: {
   snapshot: MonthlyBudgetSnapshot;
+  onEdit?: (budget: MonthlyBudget) => void;
+  onRemove?: (budget: MonthlyBudget) => void;
   language: Language;
 }) {
   const t = monthlyBudgetTranslations[language];
@@ -56,6 +60,8 @@ export default function BudgetOverview({
       {overview.totalBudget && (
         <BudgetCard
           item={overview.totalBudget}
+          onEdit={onEdit ? () => onEdit(overview.totalBudget!.budget) : undefined}
+          onRemove={onRemove ? () => onRemove(overview.totalBudget!.budget) : undefined}
           language={language}
         />
       )}
@@ -71,6 +77,8 @@ export default function BudgetOverview({
               <BudgetCard
                 key={item.budget.id}
                 item={item}
+                onEdit={onEdit ? () => onEdit(item.budget) : undefined}
+                onRemove={onRemove ? () => onRemove(item.budget) : undefined}
                 language={language}
               />
             ))}

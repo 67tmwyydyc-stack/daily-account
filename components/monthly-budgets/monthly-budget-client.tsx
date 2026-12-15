@@ -9,7 +9,7 @@ import { monthlyBudgetTranslations } from "@/lib/monthly-budgets/translations";
 
 import type { MonthlyBudgetSnapshot } from "@/lib/monthly-budgets/types";
 
-import BudgetOverview from "./budget-overview";
+import BudgetManagement from "./budget-management";
 import BudgetMonthSelector from "./budget-month-selector";
 
 type Language = keyof typeof monthlyBudgetTranslations;
@@ -162,9 +162,14 @@ export default function MonthlyBudgetClient({
           {t.failed}
         </p>
       ) : visibleSnapshot ? (
-        <BudgetOverview
+        <BudgetManagement
+          key={`${bookId}:${month}:${revision}`}
           snapshot={visibleSnapshot}
           language={language}
+          onChanged={() => {
+            setSnapshot(null);
+            setRevision(value => value + 1);
+          }}
         />
       ) : null}
     </div>

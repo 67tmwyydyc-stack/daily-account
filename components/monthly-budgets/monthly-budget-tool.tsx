@@ -1,19 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "@/lib/language";
 
 import { MONTHLY_BUDGET_FEATURES } from "@/lib/monthly-budgets/config";
 import { monthlyBudgetTranslations } from "@/lib/monthly-budgets/translations";
 
-type Language = keyof typeof monthlyBudgetTranslations;
+
 
 export default function MonthlyBudgetTool({
   bookId,
-  language,
+
   role,
 }: {
   bookId: string;
-  language: Language;
+
   role: string;
 }) {
+  const { language } = useLanguage();
+
   if (
     !MONTHLY_BUDGET_FEATURES.enabled ||
     !["owner", "manager"].includes(role)

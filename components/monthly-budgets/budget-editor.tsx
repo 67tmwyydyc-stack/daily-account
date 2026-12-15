@@ -59,7 +59,11 @@ export default function BudgetEditor({
   }
 
   async function submit() {
-    if (lock.current || !navigator.onLine) return;
+    if (
+      lock.current ||
+      !navigator.onLine ||
+      document.visibilityState !== "visible"
+    ) return;
 
     if (
       existing &&
