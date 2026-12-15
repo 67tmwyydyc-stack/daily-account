@@ -22,7 +22,7 @@ export function normalizeBudgetSnapshot(
 
   if (
     row.book_id !== bookId ||
-    row.month !== month ||
+    row.budget_month !== month ||
     !Array.isArray(row.budgets) ||
     !Array.isArray(row.expenses) ||
     row.budgets.length > 1000 ||

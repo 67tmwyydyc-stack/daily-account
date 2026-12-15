@@ -22,7 +22,7 @@ export function normalizeMonthlyBudget(
     typeof row.id !== "string" ||
     row.book_id !== bookId ||
     row.budget_month !== month ||
-    (row.scope !== "total" && row.scope !== "category") ||
+    (row.budget_scope !== "total" && row.budget_scope !== "category") ||
     typeof row.category !== "string" ||
     typeof row.updated_at !== "string" ||
     !Number.isFinite(Date.parse(row.updated_at)) ||
@@ -42,7 +42,7 @@ export function normalizeMonthlyBudget(
   }
 
   const category = validateBudgetCategory(
-    row.scope,
+    row.budget_scope,
     row.category
   );
 
@@ -54,7 +54,7 @@ export function normalizeMonthlyBudget(
     id: validateBudgetBookId(row.id),
     bookId: validateBudgetBookId(bookId),
     month: validateBudgetMonth(month),
-    scope: row.scope,
+    scope: row.budget_scope,
     category,
     amountCents,
     updatedAt: row.updated_at,

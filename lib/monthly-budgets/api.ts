@@ -25,7 +25,7 @@ export async function getMonthlyBudgetSnapshot(
     "get_monthly_budget_snapshot",
     {
       p_book_id: bookId,
-      p_month: month,
+      p_budget_month: month,
     }
   );
 
