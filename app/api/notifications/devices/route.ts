@@ -1,4 +1,4 @@
-﻿import {
+import {
   NextRequest,
   NextResponse,
 } from "next/server";
@@ -83,6 +83,28 @@ export async function POST(request: NextRequest) {
       validatePushSubscription(body.subscription);
 
     const admin = createAdminClient();
+
+    const limit = await admin.rpc(
+      "consume_notification_registration_attempt",
+      {
+        p_user_id: actor.userId,
+        p_session_id: actor.sessionId,
+      }
+    );
+
+    if (limit.error) {
+      return reply(
+        { error: "REGISTRATION_UNAVAILABLE" },
+        503
+      );
+    }
+
+    if (limit.data !== true) {
+      return reply(
+        { error: "REGISTRATION_LIMIT_REACHED" },
+        429
+      );
+    }
 
     const { data, error } = await admin.rpc(
       "register_notification_device",

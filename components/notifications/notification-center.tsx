@@ -17,6 +17,7 @@ import { notificationSettingsTranslations } from "@/lib/notifications/settings-t
 
 import NotificationList from "./notification-list";
 import NotificationSettingsPanel from "./notification-settings-panel";
+import NotificationDeviceManager from "./notification-device-manager";
 
 export default function NotificationCenter({
   userId,
@@ -125,10 +126,17 @@ export default function NotificationCenter({
           language={language}
         />
       ) : (
-        <NotificationSettingsPanel
-          key={userId}
-          language={language}
-        />
+        <>
+          <NotificationSettingsPanel
+            key={userId}
+            language={language}
+          />
+
+          <NotificationDeviceManager
+            key={`devices-${userId}`}
+            language={language}
+          />
+        </>
       )}
     </main>
   );
