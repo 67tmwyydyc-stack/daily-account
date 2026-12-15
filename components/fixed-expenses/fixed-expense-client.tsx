@@ -14,7 +14,7 @@ import {
 
 import FixedExpenseOverview from "./fixed-expense-overview";
 import FixedIncomeTrend from "./fixed-income-trend";
-import FixedExpenseList from "./fixed-expense-list";
+import FixedExpenseManagement from "./fixed-expense-management";
 import FixedExpensePeriodSelector from "./fixed-expense-period-selector";
 
 const labels = {
@@ -184,9 +184,15 @@ export default function FixedExpenseClient({
             language={language}
           />
 
-          <FixedExpenseList
+          <FixedExpenseManagement
+            key={`${bookId}:${period}:${revision}`}
+            bookId={bookId}
             items={visible.items}
             language={language}
+            onChanged={() => {
+              setData(null);
+              setRevision(value => value + 1);
+            }}
           />
         </>
       ) : null}
