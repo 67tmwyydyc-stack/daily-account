@@ -1,4 +1,4 @@
-export const CLAIM_RECEIPT_BUCKET = "staff-claim-receipts";
+export const CLAIM_RECEIPT_BUCKET = "staff-claim-attachments";
 
 export const MAX_CLAIM_RECEIPT_BYTES =
   5 * 1024 * 1024;

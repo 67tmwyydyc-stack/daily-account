@@ -1,3 +1,4 @@
+import PlanningSessionGuard from "@/components/financial-calendar/planning-session-guard";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect, notFound } from "next/navigation";
@@ -29,11 +30,9 @@ async function CompanyClaimsContent() {
   }
 
   return (
-    <ClaimPortalShell
-      key={user.id}
-      mode="company"
-      language="en"
-    />
+    <PlanningSessionGuard key={user.id} userId={user.id}>
+      <ClaimPortalShell mode="company" />
+    </PlanningSessionGuard>
   );
 }
 

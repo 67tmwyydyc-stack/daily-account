@@ -15,6 +15,7 @@ type ClaimTarget = {
   companyId: string;
   employeeId: string;
   approvalStatus: ClaimApprovalStatus;
+  submittedAt?: string | null;
 };
 
 export function canViewClaim(
@@ -34,6 +35,8 @@ export function canViewClaim(
 
   return (
     claim.approvalStatus !== "draft" &&
+    typeof claim.submittedAt === "string" &&
+    Number.isFinite(Date.parse(claim.submittedAt)) &&
     (
       actor.role === "owner" ||
       actor.role === "approver"
@@ -46,8 +49,7 @@ export function canReviewClaim(
   claim: ClaimTarget
 ): boolean {
   return (
-    actor.membershipStatus === "active" &&
-    actor.companyId === claim.companyId &&
+    canViewClaim(actor, claim) &&
     actor.userId !== claim.employeeId &&
     claim.approvalStatus === "submitted" &&
     (

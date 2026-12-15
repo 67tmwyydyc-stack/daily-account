@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ClaimDashboardEntries from "@/components/staff-claims/claim-dashboard-entries";
 
 import {
   Wallet,
@@ -45,7 +46,7 @@ type DashboardClientProps = {
 
 const languageNames: Record<string, string> = {
   en: "English",
-  zh: "简体中文",
+  zh: "ç®€ä½“ä¸­æ–‡",
   ms: "Bahasa Melayu",
 };
 
@@ -55,8 +56,8 @@ const featureTranslations = {
     openBooks: "Open Account Books",
   },
   zh: {
-    available: "可使用",
-    openBooks: "进入账本",
+    available: "å¯ä½¿ç”¨",
+    openBooks: "è¿›å…¥è´¦æœ¬",
   },
   ms: {
     available: "Tersedia",
@@ -381,6 +382,8 @@ export default function DashboardClient({
           </div>
 
         </section>
+
+                <ClaimDashboardEntries language={language} />
 
         {/* ACCOUNT INFORMATION */}
 
