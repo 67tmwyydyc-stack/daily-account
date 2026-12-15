@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
+import { cleanupPushBeforeLogout } from "@/lib/notifications/logout-cleanup";
+import { NOTIFICATION_FEATURES } from "@/lib/notifications/features";
 
 import {
   createClient,
@@ -78,6 +80,14 @@ export default function LogoutButton() {
 
     try {
       const supabase = createClient();
+
+      if (NOTIFICATION_FEATURES.webPush) {
+        try {
+          await cleanupPushBeforeLogout();
+        } catch {
+          // Notification cleanup must not prevent logout.
+        }
+      }
 
       // Sign out from the current session only.
 

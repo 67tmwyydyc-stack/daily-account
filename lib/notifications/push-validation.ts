@@ -1,4 +1,5 @@
-﻿import "server-only";
+import "server-only";
+import { ECDH } from "node:crypto";
 
 const ALLOWED_PUSH_HOSTS = new Set([
   "fcm.googleapis.com",
@@ -78,6 +79,18 @@ export function validatePushSubscription(
   );
 
   if (publicKey[0] !== 4) {
+    throw new Error("INVALID_PUBLIC_KEY");
+  }
+
+  try {
+    ECDH.convertKey(
+      publicKey,
+      "prime256v1",
+      undefined,
+      undefined,
+      "uncompressed"
+    );
+  } catch {
     throw new Error("INVALID_PUBLIC_KEY");
   }
 
