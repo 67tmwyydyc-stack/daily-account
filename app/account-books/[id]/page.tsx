@@ -1,3 +1,4 @@
+﻿import FinancialPlanningTools from "@/components/financial-calendar/financial-planning-tools";
 import SecureBookAccess from "@/components/account-books/secure-book-access";
 import BookMembers from "@/components/account-books/book-members";
 import { Suspense } from "react";
@@ -209,6 +210,10 @@ async function AccountBookContent({
                 bookId={book.id}
               />
             </>
+          )}
+
+          {(role === "owner" || role === "manager") && (
+            <FinancialPlanningTools bookId={book.id} />
           )}
 
           <DailyAccountingClient

@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import FinancialCalendarClient from "./financial-calendar-client";
 
@@ -21,8 +22,12 @@ export default function FinancialPlanningClient({
   bookId: string;
   language: "zh" | "en" | "ms";
 }) {
+  const searchParams = useSearchParams();
+
   const [tab, setTab] = useState<"calendar" | "forecast">(
-    "calendar"
+    searchParams.get("tab") === "forecast"
+      ? "forecast"
+      : "calendar"
   );
 
   const t = financialPlanningTranslations[language];
