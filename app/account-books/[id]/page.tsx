@@ -1,4 +1,5 @@
 import MonthlyBudgetTool from "@/components/monthly-budgets/monthly-budget-tool";
+import FixedExpenseTool from "@/components/fixed-expenses/fixed-expense-tool";
 import FinancialPlanningTools from "@/components/financial-calendar/financial-planning-tools";
 import SecureBookAccess from "@/components/account-books/secure-book-access";
 import BookMembers from "@/components/account-books/book-members";
@@ -217,6 +218,10 @@ async function AccountBookContent({
             <>
               <FinancialPlanningTools bookId={book.id} />
               <MonthlyBudgetTool
+                bookId={book.id}
+                role={role}
+              />
+              <FixedExpenseTool
                 bookId={book.id}
                 role={role}
               />
