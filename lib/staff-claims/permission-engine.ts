@@ -1,6 +1,7 @@
 import type {
   ClaimCompanyRole,
   ClaimMembershipStatus,
+  ClaimApprovalStatus,
 } from "./types";
 
 type ClaimActor = {
@@ -13,6 +14,7 @@ type ClaimActor = {
 type ClaimTarget = {
   companyId: string;
   employeeId: string;
+  approvalStatus: ClaimApprovalStatus;
 };
 
 export function canViewClaim(
@@ -26,12 +28,15 @@ export function canViewClaim(
     return false;
   }
 
+  if (actor.userId === claim.employeeId) {
+    return true;
+  }
+
   return (
-    actor.role === "owner" ||
-    actor.role === "approver" ||
+    claim.approvalStatus !== "draft" &&
     (
-      actor.role === "employee" &&
-      actor.userId === claim.employeeId
+      actor.role === "owner" ||
+      actor.role === "approver"
     )
   );
 }
@@ -44,6 +49,7 @@ export function canReviewClaim(
     actor.membershipStatus === "active" &&
     actor.companyId === claim.companyId &&
     actor.userId !== claim.employeeId &&
+    claim.approvalStatus === "submitted" &&
     (
       actor.role === "owner" ||
       actor.role === "approver"
