@@ -9,6 +9,9 @@ import { getOutstandingCents } from "./outstanding";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const PROJECTED_ID =
+  /^projected:([0-9a-f-]{36}):(\d{4}-\d{2}-\d{2})$/i;
+
 export function normalizePlanningEvent(
   value: unknown,
   bookId: string
@@ -21,11 +24,11 @@ export function normalizePlanningEvent(
 
   if (
     typeof row.id !== "string" ||
-    !UUID.test(row.id) ||
     row.book_id !== bookId ||
     typeof row.title !== "string" ||
     typeof row.category !== "string" ||
     typeof row.due_date !== "string" ||
+    typeof row.is_projected !== "boolean" ||
     (row.bill_type !== "income" &&
      row.bill_type !== "expense") ||
     (row.status !== "pending" &&
@@ -40,6 +43,21 @@ export function normalizePlanningEvent(
 
   parseFinancialDate(row.due_date);
 
+  if (row.is_projected) {
+    const match = PROJECTED_ID.exec(row.id);
+
+    if (
+      !match ||
+      !UUID.test(match[1]) ||
+      match[2] !== row.due_date ||
+      row.status !== "pending"
+    ) {
+      throw new Error("INVALID_PROJECTED_EVENT");
+    }
+  } else if (!UUID.test(row.id)) {
+    throw new Error("INVALID_PLANNING_EVENT");
+  }
+
   const event: FinancialCalendarEvent = {
     id: row.id,
     bookId,
@@ -50,6 +68,7 @@ export function normalizePlanningEvent(
     dueDate: row.due_date,
     amountCents: toFinancialCents(row.amount),
     paidCents: toFinancialCents(row.paid_amount),
+    isProjected: row.is_projected,
   };
 
   if (

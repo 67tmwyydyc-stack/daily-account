@@ -1,4 +1,4 @@
-﻿export type FinancialEventType =
+export type FinancialEventType =
   | "income"
   | "expense";
 
@@ -9,6 +9,7 @@ export type FinancialEventStatus =
   | "cancelled";
 
 export type FinancialCalendarEvent = {
+  isProjected?: boolean;
   id: string;
   bookId: string;
   title: string;

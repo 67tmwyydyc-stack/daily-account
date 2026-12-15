@@ -1,4 +1,4 @@
-﻿import {
+import {
   getFinancialPlanningEvents,
 } from "@/lib/financial-calendar/api";
 
@@ -53,7 +53,7 @@ export async function loadCashFlowForecast(input: {
   return {
     bookId: snapshot.bookId,
     openingBalanceSource: "manual" as const,
-    includesUnmaterializedRecurringBills: false,
+    includesUnmaterializedRecurringBills: true,
     ...forecast,
   };
 }
