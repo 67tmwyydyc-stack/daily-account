@@ -26,6 +26,7 @@ import { useLanguage } from "@/lib/language";
 import LanguageSwitcher from "@/components/language-switcher";
 
 import LogoutButton from "@/components/logout-button";
+import NotificationBell from "@/components/notifications/notification-bell";
 
 import { dashboardTranslations } from "@/lib/dashboard-translations";
 
@@ -180,6 +181,8 @@ export default function DashboardClient({
           </Link>
 
           <div className="flex flex-wrap items-center gap-3">
+
+            <NotificationBell language={language} />
 
             <LanguageSwitcher />
 

@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
+import { useLanguage } from "@/lib/language";
 import { Bell, ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -22,8 +23,7 @@ export default function NotificationCenter({
 }: {
   userId: string;
 }) {
-  const [language, setLanguage] =
-    useState<NotificationLanguage>("en");
+  const { language, setLanguage } = useLanguage();
 
   const [tab, setTab] =
     useState<"history" | "settings">("history");
