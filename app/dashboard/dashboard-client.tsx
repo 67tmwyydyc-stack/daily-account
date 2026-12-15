@@ -46,7 +46,7 @@ type DashboardClientProps = {
 
 const languageNames: Record<string, string> = {
   en: "English",
-  zh: "ç®€ä½“ä¸­æ–‡",
+  zh: "\u7b80\u4f53\u4e2d\u6587",
   ms: "Bahasa Melayu",
 };
 
@@ -56,8 +56,8 @@ const featureTranslations = {
     openBooks: "Open Account Books",
   },
   zh: {
-    available: "å¯ä½¿ç”¨",
-    openBooks: "è¿›å…¥è´¦æœ¬",
+    available: "\u53ef\u4f7f\u7528",
+    openBooks: "\u8fdb\u5165\u8d26\u672c",
   },
   ms: {
     available: "Tersedia",

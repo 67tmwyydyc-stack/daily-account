@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import MonthlyBudgetTool from "@/components/monthly-budgets/monthly-budget-tool";
 import FixedExpenseTool from "@/components/fixed-expenses/fixed-expense-tool";
 import FinancialPlanningTools from "@/components/financial-calendar/financial-planning-tools";
@@ -194,7 +195,8 @@ async function AccountBookContent({
 
         </div>
 
-        <SecureBookAccess
+        <MobileAppShell bookRole={role}>
+<SecureBookAccess
           key={`${user.id}:${book.id}:${role}`}
           bookId={book.id}
           bookName={book.name}
@@ -240,6 +242,7 @@ async function AccountBookContent({
             </div>
           )}
         </SecureBookAccess>
+</MobileAppShell>
 
       </div>
 

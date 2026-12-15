@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -22,10 +23,12 @@ async function AccountBooksContent() {
   }
 
   return (
-    <AccountBooksClient
+    <MobileAppShell>
+<AccountBooksClient
       key={user.id}
       userId={user.id}
     />
+</MobileAppShell>
   );
 }
 

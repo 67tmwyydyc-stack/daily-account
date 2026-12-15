@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 
 import { redirect } from "next/navigation";
 
@@ -40,11 +41,13 @@ async function DashboardContent() {
   // Pass only the required account information
   // to the dashboard interface.
   return (
-    <DashboardClient
+    <MobileAppShell>
+<DashboardClient
       profile={profileError ? null : profile}
       email={user.email ?? null}
       profileError={Boolean(profileError)}
     />
+</MobileAppShell>
   );
 }
 

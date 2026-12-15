@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const messages = {
-  zh: "网络已断开，请恢复连接后再提交账务记录。",
+  zh: "\u7f51\u7edc\u5df2\u65ad\u5f00\uff0c\u8bf7\u6062\u590d\u8fde\u63a5\u540e\u518d\u63d0\u4ea4\u8d26\u52a1\u8bb0\u5f55\u3002",
   en: "You are offline. Reconnect before submitting financial records.",
   ms: "Tiada sambungan internet. Sambung semula sebelum menghantar rekod kewangan.",
 } as const;

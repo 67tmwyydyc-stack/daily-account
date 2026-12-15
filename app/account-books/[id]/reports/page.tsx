@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import SecureBookAccess from "@/components/account-books/secure-book-access";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -64,7 +65,8 @@ async function ReportsContent({ params }: Props) {
 
 
   return (
-    <SecureBookAccess
+    <MobileAppShell bookRole={role}>
+<SecureBookAccess
           key={`${user.id}:${book.id}:${role}`}
           bookId={book.id}
           bookName={book.name}
@@ -77,6 +79,7 @@ async function ReportsContent({ params }: Props) {
         currency={book.currency || "MYR"}
       />
     </SecureBookAccess>
+</MobileAppShell>
   );
 }
 

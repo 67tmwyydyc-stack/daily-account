@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -70,7 +71,8 @@ export default async function MonthlyBudgetPage({
 
   return (
     <main className="min-h-screen bg-[#F7F8F3] px-4 py-6 sm:px-6">
-      <SecureBookAccess
+      <MobileAppShell bookRole={role}>
+<SecureBookAccess
         key={`${user.id}:${book.id}:${role}`}
         bookId={book.id}
         bookName={book.name}
@@ -83,6 +85,7 @@ export default async function MonthlyBudgetPage({
           bookName={book.name}
         />
       </SecureBookAccess>
+</MobileAppShell>
     </main>
   );
 }

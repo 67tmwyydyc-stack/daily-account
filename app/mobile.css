@@ -1,4 +1,4 @@
-.mobile-safe-top {
+﻿.mobile-safe-top {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
@@ -23,17 +23,40 @@
 }
 
 .mobile-content {
-  min-height: 100dvh;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mobile-bottom-space {
   padding-bottom: calc(
-    80px + env(safe-area-inset-bottom, 0px)
+    88px + env(safe-area-inset-bottom, 0px)
   );
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  .mobile-content {
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (min-width: 768px) {
   .mobile-bottom-space {
-    padding-bottom: 24px;
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-content *,
+  .mobile-content *::before,
+  .mobile-content *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

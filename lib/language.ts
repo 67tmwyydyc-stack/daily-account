@@ -7,7 +7,7 @@ export type Language = "en" | "zh" | "ms";
 
 export const languages = [
   { code: "en", label: "English" },
-  { code: "zh", label: "简体中文" },
+  { code: "zh", label: "\u7b80\u4f53\u4e2d\u6587" },
   { code: "ms", label: "Bahasa Melayu" },
 ] as const;
 

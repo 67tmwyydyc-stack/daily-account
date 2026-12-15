@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import SecureBookAccess from "@/components/account-books/secure-book-access";
 import { Suspense } from "react";
 
@@ -98,7 +99,8 @@ async function HistoryContent({
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
 
-        <SecureBookAccess
+        <MobileAppShell bookRole={role}>
+<SecureBookAccess
           key={`${user.id}:${book.id}:${role}`}
           bookId={book.id}
           bookName={book.name}
@@ -110,6 +112,7 @@ async function HistoryContent({
             bookName={book.name}
           />
         </SecureBookAccess>
+</MobileAppShell>
 
       </div>
 
