@@ -130,7 +130,7 @@ export function normalizeStaffClaim(
     row.payment_status as ClaimPaymentStatus;
 
   const ledgerStatus =
-    row.ledger_status as ClaimLedgerStatus;
+    (row.ledger_status ?? "not_linked") as ClaimLedgerStatus;
 
   if (
     !approvalStatuses.includes(approvalStatus) ||

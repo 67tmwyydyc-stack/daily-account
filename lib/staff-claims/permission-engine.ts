@@ -22,21 +22,25 @@ export function canViewClaim(
   actor: ClaimActor,
   claim: ClaimTarget
 ): boolean {
-  if (
-    actor.membershipStatus !== "active" ||
-    actor.companyId !== claim.companyId
-  ) {
+  if (actor.companyId !== claim.companyId) {
     return false;
   }
 
+  const submitted =
+    typeof claim.submittedAt === "string" &&
+    Number.isFinite(Date.parse(claim.submittedAt));
+
   if (actor.userId === claim.employeeId) {
-    return true;
+    return (
+      actor.membershipStatus === "active" ||
+      submitted
+    );
   }
 
   return (
+    actor.membershipStatus === "active" &&
+    submitted &&
     claim.approvalStatus !== "draft" &&
-    typeof claim.submittedAt === "string" &&
-    Number.isFinite(Date.parse(claim.submittedAt)) &&
     (
       actor.role === "owner" ||
       actor.role === "approver"
@@ -49,6 +53,7 @@ export function canReviewClaim(
   claim: ClaimTarget
 ): boolean {
   return (
+    actor.membershipStatus === "active" &&
     canViewClaim(actor, claim) &&
     actor.userId !== claim.employeeId &&
     claim.approvalStatus === "submitted" &&
