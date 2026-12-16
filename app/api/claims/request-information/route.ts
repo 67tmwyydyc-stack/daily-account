@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import {
   prepareClaimMutation,
@@ -24,13 +24,21 @@ export async function POST(request: Request) {
 
     const input = prepareClaimInformationRequest(body);
 
-    const { error } = await supabase.rpc(
+    const { data, error } = await supabase.rpc(
       "request_staff_claim_information",
       input
     );
 
     if (error) {
       throw new Error("CLAIM_REVIEW_FAILED");
+    }
+
+    if (
+      !data ||
+      data.id !== input.p_claim_id ||
+      data.company_id !== input.p_company_id
+    ) {
+      throw new Error("INVALID_CLAIM_MUTATION_RESPONSE");
     }
 
     return NextResponse.json(

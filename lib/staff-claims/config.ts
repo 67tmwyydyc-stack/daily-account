@@ -5,10 +5,10 @@ export const STAFF_CLAIM_FEATURES = {
   companyPortal: WEB_FEATURES.companyClaims,
   companyCreation: false,
   invitations: false,
-  submissions: false,
-  approvals: false,
+  submissions: WEB_FEATURES.employeeClaims && process.env.NEXT_PUBLIC_CLAIM_SUBMISSIONS === "true",
+  approvals: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_APPROVALS === "true",
   attachments: false,
-  payments: false,
+  payments: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_PAYMENTS === "true",
   ledgerIntegration: false,
   notifications: false,
 } as const;
