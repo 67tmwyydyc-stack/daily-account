@@ -1,0 +1,32 @@
+﻿export const claimIntegrationTranslations = {
+  zh: {
+    loading: "\u6b63\u5728\u8bfb\u53d6...",
+    refresh: "\u5237\u65b0",
+    retry: "\u91cd\u8bd5",
+    failed: "\u8bfb\u53d6\u5931\u8d25",
+    disabled: "\u529f\u80fd\u6682\u672a\u5f00\u653e",
+    loginRequired: "\u8bf7\u91cd\u65b0\u767b\u5f55",
+    pending: "\u5904\u7406\u4e2d...",
+    unconfirmed: "\u64cd\u4f5c\u7ed3\u679c\u672a\u786e\u8ba4\uff0c\u8bf7\u5148\u5237\u65b0\u68c0\u67e5",
+  },
+  en: {
+    loading: "Loading...",
+    refresh: "Refresh",
+    retry: "Retry",
+    failed: "Unable to load claims",
+    disabled: "Feature not available",
+    loginRequired: "Please sign in again",
+    pending: "Processing...",
+    unconfirmed: "Result unconfirmed. Refresh before retrying.",
+  },
+  ms: {
+    loading: "Sedang memuat...",
+    refresh: "Muat semula",
+    retry: "Cuba lagi",
+    failed: "Gagal memuatkan tuntutan",
+    disabled: "Ciri belum tersedia",
+    loginRequired: "Sila log masuk semula",
+    pending: "Sedang diproses...",
+    unconfirmed: "Keputusan belum disahkan. Muat semula dahulu.",
+  },
+} as const;
