@@ -87,7 +87,11 @@ function ReceiptPanel({
         setLoaded(true);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) {
+          setItems([]);
+          setLoaded(false);
+          setFailed(true);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

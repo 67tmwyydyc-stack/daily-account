@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -48,7 +48,11 @@ export default function NotificationList({
     async function load() {
       const current = ++request;
 
-      if (!navigator.onLine || document.hidden) return;
+      if (!navigator.onLine || document.hidden) {
+        setItems([]);
+        setLoading(true);
+        return;
+      }
 
       try {
         const data = await getNotifications(page);

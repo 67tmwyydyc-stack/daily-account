@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -42,6 +42,13 @@ export async function getUnreadNotificationCount(): Promise<number> {
 
   if (error) {
     throw new Error("NOTIFICATION_COUNT_FAILED");
+  }
+
+  if (
+    typeof data !== "number" &&
+    !(typeof data === "string" && /^(0|[1-9][0-9]*)$/.test(data))
+  ) {
+    throw new Error("INVALID_NOTIFICATION_COUNT");
   }
 
   const count = Number(data);
