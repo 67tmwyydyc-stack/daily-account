@@ -45,6 +45,8 @@ export async function getBillPayments(
   const result: ScheduledBillPayment[] = [];
 
   const pageSize = 100;
+  const maxRecords = 10000;
+  const seen = new Set<string>();
 
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await supabase
@@ -64,7 +66,27 @@ export async function getBillPayments(
 
     const rows = (data ?? []) as ScheduledBillPayment[];
 
-    result.push(...rows);
+    for (const row of rows) {
+      if (
+        !UUID.test(row.id) ||
+        !UUID.test(row.transaction_id) ||
+        !UUID.test(row.fund_account_id) ||
+        row.book_id !== bookId ||
+        row.bill_id !== billId ||
+        seen.has(row.id) ||
+        parseBillPaymentCents(String(row.amount)) === null ||
+        !isValidTransactionDate(row.payment_date)
+      ) {
+        throw new Error("INVALID_PAYMENT_HISTORY");
+      }
+
+      seen.add(row.id);
+      result.push(row);
+    }
+
+    if (result.length > maxRecords) {
+      throw new Error("BILL_PAYMENT_HISTORY_LIMIT");
+    }
 
     if (rows.length < pageSize) break;
   }

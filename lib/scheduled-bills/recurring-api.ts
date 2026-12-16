@@ -20,25 +20,65 @@ export type CreateRecurringRuleInput = {
 export async function getRecurringRules(
   bookId: string
 ): Promise<RecurringBillRule[]> {
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuid.test(bookId)) {
+    throw new Error("INVALID_BOOK_ID");
+  }
+
   const supabase = createClient();
+  const result: RecurringBillRule[] = [];
+  const seen = new Set<string>();
+  const pageSize = 100;
+  const maxRecords = 1000;
 
-  const { data, error, count } = await supabase
-    .from("scheduled_bill_recurring_rules")
-    .select("*", { count: "exact" })
-    .eq("book_id", bookId)
-    .order("next_due_date")
-    .order("id")
-    .limit(100);
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error, count } = await supabase
+      .from("scheduled_bill_recurring_rules")
+      .select("*", { count: "exact" })
+      .eq("book_id", bookId)
+      .order("next_due_date")
+      .order("id")
+      .range(offset, offset + pageSize - 1);
 
-  if (error) {
-    throw new Error("RECURRING_RULES_LOAD_FAILED");
+    if (error || count === null) {
+      throw new Error("RECURRING_RULES_LOAD_FAILED");
+    }
+
+    if (count > maxRecords) {
+      throw new Error("RECURRING_RULES_DATA_LIMIT");
+    }
+
+    const rows = (data ?? []) as RecurringBillRule[];
+
+    for (const row of rows) {
+      if (
+        !uuid.test(row.id) ||
+        row.book_id !== bookId ||
+        seen.has(row.id)
+      ) {
+        throw new Error("INVALID_RECURRING_RULE");
+      }
+
+      seen.add(row.id);
+      result.push(row);
+    }
+
+    if (result.length > maxRecords) {
+      throw new Error("RECURRING_RULES_DATA_LIMIT");
+    }
+
+    if (rows.length < pageSize) {
+      if (result.length !== count) {
+        throw new Error("RECURRING_RULES_CHANGED");
+      }
+
+      break;
+    }
   }
 
-  if (count === null || count !== (data ?? []).length) {
-    throw new Error("RECURRING_RULES_DATA_LIMIT");
-  }
-
-  return (data ?? []) as RecurringBillRule[];
+  return result;
 }
 
 export async function createRecurringRule(
