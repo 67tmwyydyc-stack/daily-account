@@ -91,6 +91,16 @@ export function readClaims(
       throw new Error("INVALID_APPROVAL_AMOUNT");
     }
 
+    if (![
+      "not_linked",
+      "deferred",
+      "scheduled",
+      "partially_posted",
+      "posted",
+    ].includes(row.ledgerStatus)) {
+      throw new Error("INVALID_CLIENT_LEDGER_STATUS");
+    }
+
     const submittedAt = row.submittedAt === null
       ? null
       : requireClaimTimestamp(row.submittedAt);

@@ -1,10 +1,11 @@
-﻿const CLAIM_ACTIONS = [
+const CLAIM_ACTIONS = [
   "create",
   "update",
   "submit",
   "withdraw",
   "review",
   "request-information",
+  "payment",
 ] as const;
 
 export type ClaimAction =

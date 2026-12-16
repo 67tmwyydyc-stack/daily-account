@@ -1,3 +1,4 @@
+import MobileAppShell from "@/components/mobile/mobile-app-shell";
 import ClaimWorkspace from "@/components/staff-claims/claim-workspace";
 import PlanningSessionGuard from "@/components/financial-calendar/planning-session-guard";
 import { Suspense } from "react";
@@ -31,10 +32,12 @@ async function MyClaimsContent() {
   }
 
   return (
-    <PlanningSessionGuard key={user.id} userId={user.id}>
+    <MobileAppShell>
+      <PlanningSessionGuard key={user.id} userId={user.id}>
       <ClaimPortalShell mode="employee" />
       <ClaimWorkspace mode="employee" userId={user.id} />
     </PlanningSessionGuard>
+    </MobileAppShell>
   );
 }
 

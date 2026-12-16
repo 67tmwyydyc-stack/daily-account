@@ -12,6 +12,8 @@ import ClaimRequestStatus from "./claim-request-status";
 import ClaimPagination from "./claim-pagination";
 import StaffClaimCard from "./staff-claim-card";
 import ClaimEditor from "./claim-editor";
+import CompanyReviewActions from "./company-review-actions";
+import CompanyPaymentActions from "./company-payment-actions";
 import EmployeeClaimActions from "./employee-claim-actions";
 import { workspaceText } from "./workspace-text";
 
@@ -144,6 +146,24 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
             <p className="whitespace-pre-wrap break-words text-sm">
               {t.reason}: {claim.decisionReason}
             </p>
+          )}
+
+          {mode === "company" && (
+            <CompanyReviewActions
+              claim={claim}
+              userId={userId}
+              role={available.find(c => c.id === claim.companyId)?.role ?? "employee"}
+              onChanged={refresh}
+            />
+          )}
+
+          {mode === "company" && (
+            <CompanyPaymentActions
+              claim={claim}
+              userId={userId}
+              role={available.find(c => c.id === claim.companyId)?.role ?? "employee"}
+              onChanged={refresh}
+            />
           )}
 
           {mode === "employee" && !editor && (
