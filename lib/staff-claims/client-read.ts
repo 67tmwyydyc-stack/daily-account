@@ -1,4 +1,6 @@
-﻿const CLAIM_READ_PATHS = {
+import { readClaimItems } from "./client-response";
+
+const CLAIM_READ_PATHS = {
   companies: "/api/claims/companies",
   mine: "/api/claims/mine",
   company: "/api/claims/company",
@@ -36,5 +38,5 @@ export async function fetchClaimData(
     throw new Error("CLAIM_READ_FAILED");
   }
 
-  return response.json();
+  return readClaimItems(await response.json());
 }
