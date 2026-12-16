@@ -51,3 +51,5 @@ android/key.properties
 android/local.properties
 
 .mobile-record-tests/
+
+.financial-integrity-tests/
