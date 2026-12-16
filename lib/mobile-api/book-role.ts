@@ -22,10 +22,27 @@ export async function requireMobileBookRole(
   const actor =
     await requireActiveMobileActor(request);
 
-  const { data, error } = await actor.supabase.rpc(
-    "get_book_role",
-    { p_book_id: bookId }
-  );
+  const { data: book, error: bookError } =
+    await actor.supabase
+      .from("account_books")
+      .select("id")
+      .eq("id", bookId)
+      .eq("is_archived", false)
+      .maybeSingle();
+
+  if (bookError) {
+    throw new Error("MOBILE_UNAVAILABLE");
+  }
+
+  if (!book) {
+    throw new Error("BOOK_ACCESS_DENIED");
+  }
+
+  const { data, error } =
+    await actor.supabase.rpc(
+      "get_book_role",
+      { p_book_id: bookId }
+    );
 
   if (error) {
     throw new Error("MOBILE_UNAVAILABLE");
