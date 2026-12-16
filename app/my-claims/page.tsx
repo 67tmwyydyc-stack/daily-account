@@ -34,8 +34,9 @@ async function MyClaimsContent() {
   return (
     <MobileAppShell>
       <PlanningSessionGuard key={user.id} userId={user.id}>
-      <ClaimPortalShell mode="employee" />
-      <ClaimWorkspace mode="employee" userId={user.id} />
+      <ClaimPortalShell mode="employee">
+        <ClaimWorkspace mode="employee" userId={user.id} />
+      </ClaimPortalShell>
     </PlanningSessionGuard>
     </MobileAppShell>
   );

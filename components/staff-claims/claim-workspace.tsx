@@ -30,7 +30,7 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
     ? STAFF_CLAIM_FEATURES.employeePortal
     : STAFF_CLAIM_FEATURES.companyPortal;
 
-  const employee = useEmployeeClaims(enabled);
+  const employee = useEmployeeClaims(enabled, mode === "employee");
   const [selected, setSelected] = useState("");
   const [editor, setEditor] = useState<"new" | ClaimListItem | null>(null);
 

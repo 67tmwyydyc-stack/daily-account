@@ -1,4 +1,5 @@
 import "server-only";
+import { STAFF_CLAIM_FEATURES } from "./config";
 
 import {
   requireClaimApiUser,
@@ -25,7 +26,12 @@ import {
 } from "./pagination";
 
 export async function readMyClaimCompanies() {
-  requireClaimFeature("employeePortal");
+  if (
+    !STAFF_CLAIM_FEATURES.employeePortal &&
+    !STAFF_CLAIM_FEATURES.companyPortal
+  ) {
+    throw new Error("CLAIM_FEATURE_DISABLED");
+  }
 
   const { supabase } = await requireClaimApiUser();
 

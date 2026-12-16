@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useClaimRead } from "./use-claim-read";
 import { createClaimListQuery } from "./client-pagination";
 
-export function useEmployeeClaims(enabled: boolean) {
+export function useEmployeeClaims(enabled: boolean, includeMine = true) {
   const [page, setPage] = useState(0);
 
   const companies = useClaimRead(
@@ -16,7 +16,7 @@ export function useEmployeeClaims(enabled: boolean) {
   const claims = useClaimRead(
     "mine",
     createClaimListQuery({ page }),
-    enabled
+    enabled && includeMine
   );
 
   return {

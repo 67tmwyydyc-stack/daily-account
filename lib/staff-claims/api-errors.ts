@@ -4,6 +4,11 @@ import { claimApiError } from "./api-response";
 
 const invalidInputs = new Set([
   "INVALID_REQUEST",
+  "INVALID_PAYMENT_REVERSAL",
+  "INVALID_PAYMENT_DETAILS",
+  "INVALID_PAYMENT_METHOD",
+  "INVALID_PAYMENT_DATE",
+  "INVALID_PAYMENT_AMOUNT",
   "INVALID_UUID",
   "INVALID_TEXT",
   "INVALID_PAGINATION",

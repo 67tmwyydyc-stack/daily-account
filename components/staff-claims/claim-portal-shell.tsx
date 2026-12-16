@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { STAFF_CLAIM_FEATURES } from "@/lib/staff-claims/config";
 
 import { useLanguage } from "@/lib/language";
 
@@ -12,14 +14,20 @@ import {
 
 type Props = {
   mode: "employee" | "company";
+  children?: ReactNode;
 };
 
 export default function ClaimPortalShell({
   mode,
+  children,
 }: Props) {
   const { language } = useLanguage();
   const t = claimPortalTranslations[language];
   const employee = mode === "employee";
+
+  const enabled = employee
+    ? STAFF_CLAIM_FEATURES.employeePortal
+    : STAFF_CLAIM_FEATURES.companyPortal;
 
   return (
     <main className="min-h-screen bg-[#F7F8F3] text-[#20382C]">
@@ -52,14 +60,16 @@ export default function ClaimPortalShell({
           </p>
         </section>
 
-        <section
-          role="status"
-          className="rounded-2xl border border-[#DDE5DB] bg-white p-5"
-        >
-          <p className="font-medium">
-            {t.unavailable}
-          </p>
-        </section>
+        {enabled ? children : (
+          <section
+            role="status"
+            className="rounded-2xl border border-[#DDE5DB] bg-white p-5"
+          >
+            <p className="font-medium">
+              {t.unavailable}
+            </p>
+          </section>
+        )}
       </div>
     </main>
   );
