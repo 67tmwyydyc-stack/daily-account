@@ -1,3 +1,4 @@
+import { toFinancialCents } from "@/lib/financial-calendar/money";
 import { createClient } from "@/lib/supabase/client";
 import { MONTHLY_BUDGET_FEATURES } from "./config";
 import { normalizeMonthlyBudget } from "./normalize";
@@ -65,7 +66,8 @@ export async function saveMonthlyBudget(
 
   if (
     budget.scope !== prepared.scope ||
-    budget.category !== prepared.category
+    budget.category !== prepared.category ||
+    budget.amountCents !== toFinancialCents(prepared.amount)
   ) {
     throw new Error("INVALID_BUDGET_RESPONSE");
   }
