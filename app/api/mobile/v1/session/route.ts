@@ -4,8 +4,8 @@ import {
 } from "@/lib/mobile-api/config";
 
 import {
-  getMobileActor,
-} from "@/lib/mobile-api/actor";
+  requireActiveMobileActor,
+} from "@/lib/mobile-api/session-guard";
 
 import {
   mobileFailure,
@@ -21,7 +21,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const actor = await getMobileActor(request);
+    const actor =
+      await requireActiveMobileActor(request);
 
     return mobileResponse({
       success: true,
