@@ -2,7 +2,9 @@ import { WEB_FEATURES } from "@/lib/release/web-features";
 
 export const MONTHLY_BUDGET_FEATURES = {
   enabled: WEB_FEATURES.budgets,
-  editing: false,
+  editing:
+    WEB_FEATURES.budgets &&
+    process.env.NEXT_PUBLIC_WEB_BUDGET_EDITING === "true",
 } as const;
 
 export const BUDGET_WARNING_PERCENT = 80;

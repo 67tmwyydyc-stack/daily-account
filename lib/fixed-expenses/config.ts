@@ -2,7 +2,9 @@ import { WEB_FEATURES } from "@/lib/release/web-features";
 
 export const FIXED_EXPENSE_FEATURES = {
   enabled: WEB_FEATURES.fixedExpenses,
-  editing: false,
+  editing:
+    WEB_FEATURES.fixedExpenses &&
+    process.env.NEXT_PUBLIC_WEB_FIXED_EXPENSE_EDITING === "true",
   suggestions: false,
 } as const;
 
