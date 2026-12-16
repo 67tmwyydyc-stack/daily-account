@@ -68,7 +68,7 @@ export function normalizeClaimReceiptList(
     if (
       typeof row.original_name !== "string" ||
       row.original_name.length < 1 ||
-      row.original_name.length > 255 ||
+      Array.from(row.original_name).length > 200 ||
       typeof mimeType !== "string" ||
       !CLAIM_RECEIPT_POLICY.allowedMimeTypes.some(
         allowed => allowed === mimeType
@@ -76,7 +76,7 @@ export function normalizeClaimReceiptList(
       typeof row.size_bytes !== "number" ||
       !Number.isSafeInteger(row.size_bytes) ||
       row.size_bytes < 1 ||
-      row.size_bytes > 10 * 1024 * 1024 ||
+      row.size_bytes > CLAIM_RECEIPT_POLICY.maxFileBytes ||
       typeof row.created_at !== "string" ||
       !Number.isFinite(Date.parse(row.created_at))
     ) {

@@ -7,7 +7,7 @@ export const STAFF_CLAIM_FEATURES = {
   invitations: (WEB_FEATURES.companyClaims || WEB_FEATURES.employeeClaims) && process.env.NEXT_PUBLIC_CLAIM_INVITATIONS === "true",
   submissions: WEB_FEATURES.employeeClaims && process.env.NEXT_PUBLIC_CLAIM_SUBMISSIONS === "true",
   approvals: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_APPROVALS === "true",
-  attachments: false,
+  attachments: (WEB_FEATURES.employeeClaims || WEB_FEATURES.companyClaims) && process.env.NEXT_PUBLIC_CLAIM_ATTACHMENTS === "true",
   payments: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_PAYMENTS === "true",
   ledgerIntegration: false,
   notifications: false,
