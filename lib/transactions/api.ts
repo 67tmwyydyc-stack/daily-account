@@ -115,6 +115,7 @@ export async function getTransactions(
   const supabase = createClient();
 
   const transactions: AccountTransaction[] = [];
+  const seenIds = new Set<string>();
 
   const pageSize = 500;
   let offset = 0;
@@ -137,7 +138,31 @@ export async function getTransactions(
     const rows =
       (data ?? []) as AccountTransaction[];
 
-    transactions.push(...rows);
+    for (const row of rows) {
+      validateId(row.id);
+      validateId(row.created_by);
+
+      if (
+        row.book_id !== bookId ||
+        row.transaction_date !== date ||
+        row.is_deleted !== false ||
+        !isValidTransactionAmount(Number(row.amount)) ||
+        !TRANSACTION_TYPES.includes(row.transaction_type)
+      ) {
+        throw new Error("INVALID_TRANSACTION_RESPONSE");
+      }
+
+      if (seenIds.has(row.id)) {
+        throw new Error("DUPLICATE_TRANSACTION_RESPONSE");
+      }
+
+      seenIds.add(row.id);
+
+      transactions.push({
+        ...row,
+        amount: Number(row.amount),
+      });
+    }
 
     if (rows.length < pageSize) {
       break;
@@ -279,7 +304,7 @@ export async function deleteTransaction(
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
-    "soft_delete_book_transaction",
+    "mobile_soft_delete_transaction",
     {
       p_book_id: bookId,
       p_transaction_id: transactionId,

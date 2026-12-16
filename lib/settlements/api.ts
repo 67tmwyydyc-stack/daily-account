@@ -174,6 +174,22 @@ function normalizeSettlement(
     throw new Error("INVALID_SETTLEMENT_TOTALS");
   }
 
+  const incomeCents = Math.round(totalIncome * 100);
+  const expenseCents = Math.round(totalExpense * 100);
+  const netCents = Math.round(netIncome * 100);
+
+  if (
+    !Number.isSafeInteger(incomeCents) ||
+    !Number.isSafeInteger(expenseCents) ||
+    !Number.isSafeInteger(netCents) ||
+    Math.abs(totalIncome * 100 - incomeCents) > 0.0001 ||
+    Math.abs(totalExpense * 100 - expenseCents) > 0.0001 ||
+    Math.abs(netIncome * 100 - netCents) > 0.0001 ||
+    incomeCents - expenseCents !== netCents
+  ) {
+    throw new Error("SETTLEMENT_TOTAL_MISMATCH");
+  }
+
   return {
     ...settlement,
     total_income: totalIncome,
@@ -208,7 +224,16 @@ export async function getDailySettlement(
     return null;
   }
 
-  return normalizeSettlement(data);
+  const settlement = normalizeSettlement(data);
+
+  if (
+    settlement.book_id !== bookId ||
+    settlement.settlement_date !== date
+  ) {
+    throw new Error("SETTLEMENT_SCOPE_MISMATCH");
+  }
+
+  return settlement;
 }
 
 export async function settleAccountDay(
