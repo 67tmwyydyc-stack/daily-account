@@ -36,7 +36,7 @@ export async function settleMobileDay(
     throw new Error("BOOK_ACCESS_DENIED");
   }
 
-  const { error } = await actor.supabase.rpc(
+  const { data, error } = await actor.supabase.rpc(
     "settle_account_day",
     {
       p_book_id: bookId,
@@ -44,9 +44,9 @@ export async function settleMobileDay(
     }
   );
 
-  if (error) {
+  if (error || !data || data.book_id !== bookId || data.settlement_date !== date || data.status !== "settled" || typeof data.id !== "string") {
     throw new Error("MUTATION_UNCONFIRMED");
   }
 
-  return { bookId, date };
+  return { bookId, date, settlementId: data.id };
 }

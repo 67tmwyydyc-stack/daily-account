@@ -14,6 +14,7 @@ export async function createMobileTransfer(
 ) {
   requireKeys(body, [
     "bookId",
+    "requestId",
     "fromAccountId",
     "toAccountId",
     "amountCents",
@@ -22,6 +23,7 @@ export async function createMobileTransfer(
   ]);
 
   const bookId = requireId(body.bookId);
+  const requestId = requireId(body.requestId);
   const from = requireId(body.fromAccountId);
   const to = requireId(body.toAccountId);
 
@@ -46,22 +48,11 @@ export async function createMobileTransfer(
     request, bookId
   );
 
-  const permission = await actor.supabase.rpc(
-    "can_manage_fund_transfers",
-    { p_book_id: bookId }
-  );
-
-  if (
-    permission.error ||
-    permission.data !== true
-  ) {
-    throw new Error("BOOK_ACCESS_DENIED");
-  }
-
-  const { error } = await actor.supabase.rpc(
-    "create_fund_account_transfer",
+  const { data, error } = await actor.supabase.rpc(
+    "create_fund_transfer_idempotent",
     {
       p_book_id: bookId,
+      p_request_id: requestId,
       p_from_account_id: from,
       p_to_account_id: to,
       p_amount: cents / 100,
@@ -70,9 +61,24 @@ export async function createMobileTransfer(
     }
   );
 
-  if (error) {
+  if (
+    error ||
+    !data ||
+    typeof data.id !== "string" ||
+    data.book_id !== bookId ||
+    data.from_account_id !== from ||
+    data.to_account_id !== to ||
+    data.transfer_date !== date ||
+    Number(data.amount) !== cents / 100 ||
+    data.is_deleted !== false
+  ) {
     throw new Error("MUTATION_UNCONFIRMED");
   }
 
-  return { bookId, date };
+  return {
+    bookId,
+    requestId,
+    transferId: data.id,
+    date,
+  };
 }

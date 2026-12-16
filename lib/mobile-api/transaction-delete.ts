@@ -45,14 +45,14 @@ export async function deleteMobileTransaction(
   }
 
   const result = await actor.supabase.rpc(
-    "soft_delete_book_transaction",
+    "mobile_soft_delete_transaction",
     {
       p_book_id: bookId,
       p_transaction_id: transactionId,
     }
   );
 
-  if (result.error) {
+  if (result.error || result.data !== true) {
     throw new Error("MUTATION_UNCONFIRMED");
   }
 
