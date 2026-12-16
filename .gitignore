@@ -49,3 +49,5 @@ next-env.d.ts
 *.p8
 android/key.properties
 android/local.properties
+
+.mobile-record-tests/

@@ -1,3 +1,4 @@
+import { requireCompleteRecords } from "./complete-records";
 import "server-only";
 
 import { requireMobileFinanceAccess } from "./finance-access";
@@ -17,10 +18,10 @@ export async function readMobileFundTransfers(
     bookId
   );
 
-  const { data, error } = await actor.supabase
+  const { data, error, count } = await actor.supabase
     .from("fund_account_transfers")
     .select(
-      "id,book_id,from_account_id,to_account_id,amount,transfer_date,notes"
+      "id,book_id,from_account_id,to_account_id,amount,transfer_date,notes", { count: "exact" }
     )
     .eq("book_id", bookId)
     .eq("transfer_date", date)
@@ -28,7 +29,9 @@ export async function readMobileFundTransfers(
     .order("id", { ascending: true })
     .limit(1001);
 
-  if (error || !data || data.length > 1000) {
+  if (!error) requireCompleteRecords(data, count, 1000);
+
+  if (error || !data || count === null || data.length !== count || data.length > 1000) {
     throw new Error("MOBILE_UNAVAILABLE");
   }
 

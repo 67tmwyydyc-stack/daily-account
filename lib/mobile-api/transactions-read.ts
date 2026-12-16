@@ -1,3 +1,4 @@
+import { requireCompleteRecords } from "./complete-records";
 import "server-only";
 
 import { requireMobileBookAccess } from "./book-access";
@@ -20,7 +21,7 @@ export async function readMobileTransactions(
   let query = actor.supabase
     .from("account_transactions")
     .select(
-      "id,book_id,created_by,transaction_type,title,category,amount,notes,transaction_date,fund_account_id"
+      "id,book_id,created_by,transaction_type,title,category,amount,notes,transaction_date,fund_account_id", { count: "exact" }
     )
     .eq("book_id", bookId)
     .eq("transaction_date", date)
@@ -30,11 +31,13 @@ export async function readMobileTransactions(
     query = query.eq("created_by", actor.userId);
   }
 
-  const { data, error } = await query
+  const { data, error, count } = await query
     .order("id", { ascending: true })
     .limit(1001);
 
-  if (error || !data || data.length > 1000) {
+  if (!error) requireCompleteRecords(data, count, 1000);
+
+  if (error || !data || count === null || data.length !== count || data.length > 1000) {
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
