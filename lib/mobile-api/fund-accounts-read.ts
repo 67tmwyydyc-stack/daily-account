@@ -1,0 +1,63 @@
+import "server-only";
+
+import { requireMobileFinanceAccess } from "./finance-access";
+import { requireAccountingDate } from "./accounting-date";
+import { isMobileUuid } from "./token";
+
+export async function readMobileFundAccounts(
+  request: Request,
+  bookId: string,
+  date: string
+) {
+  requireAccountingDate(date);
+
+  const actor = await requireMobileFinanceAccess(
+    request,
+    bookId
+  );
+
+  const { data, error } = await actor.supabase
+    .from("fund_accounts")
+    .select(
+      "id,book_id,name,account_type,account_scope,active_date,sort_order,is_archived"
+    )
+    .eq("book_id", bookId)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(501);
+
+  if (error || !data || data.length > 500) {
+    throw new Error("MOBILE_UNAVAILABLE");
+  }
+
+  const items = data.map((row) => {
+    if (
+      !isMobileUuid(row.id) ||
+      row.book_id !== bookId ||
+      typeof row.name !== "string" ||
+      typeof row.account_type !== "string" ||
+      typeof row.account_scope !== "string" ||
+      typeof row.is_archived !== "boolean" ||
+      !Number.isSafeInteger(row.sort_order)
+    ) {
+      throw new Error("MOBILE_UNAVAILABLE");
+    }
+
+    return {
+      id: row.id,
+      name: row.name,
+      accountType: row.account_type,
+      accountScope: row.account_scope,
+      activeDate: row.active_date,
+      sortOrder: row.sort_order,
+      archived: row.is_archived,
+    };
+  });
+
+  await requireMobileFinanceAccess(
+    request,
+    bookId
+  );
+
+  return { bookId, date, items };
+}
