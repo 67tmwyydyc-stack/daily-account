@@ -1,6 +1,10 @@
-﻿export const FINANCIAL_PLANNING_FEATURES = {
-  calendar: false,
-  cashFlowForecast: false,
+const planningPreview =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_FINANCIAL_PLANNING_PREVIEW === "true";
+
+export const FINANCIAL_PLANNING_FEATURES = {
+  calendar: planningPreview,
+  cashFlowForecast: planningPreview,
 } as const;
 
 export const FORECAST_PERIODS = [
