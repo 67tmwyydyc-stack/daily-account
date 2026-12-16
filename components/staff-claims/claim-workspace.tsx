@@ -8,6 +8,7 @@ import { readCompanies, readClaims } from "@/lib/staff-claims/client-records";
 import { STAFF_CLAIM_FEATURES } from "@/lib/staff-claims/config";
 import type { ClaimListItem } from "@/lib/staff-claims/claim-list-normalize";
 
+import CompanyManagement from "./company-management";
 import ClaimRequestStatus from "./claim-request-status";
 import ClaimPagination from "./claim-pagination";
 import StaffClaimCard from "./staff-claim-card";
@@ -68,8 +69,19 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
 
   if (!enabled) return null;
 
+  const management = (
+    <CompanyManagement
+      key={`${mode}:${userId}:${companyId}`}
+      mode={mode}
+      companyId={companyId || undefined}
+      role={available.find(c => c.id === companyId)?.role}
+      onChanged={refresh}
+    />
+  );
+
   return (
     <section className="space-y-4">
+      {management}
       <ClaimRequestStatus
         loading={employee.companies.loading}
         error={employee.companies.error}

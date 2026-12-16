@@ -3,8 +3,8 @@ import { WEB_FEATURES } from "@/lib/release/web-features";
 export const STAFF_CLAIM_FEATURES = {
   employeePortal: WEB_FEATURES.employeeClaims,
   companyPortal: WEB_FEATURES.companyClaims,
-  companyCreation: false,
-  invitations: false,
+  companyCreation: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_COMPANY_CREATION === "true",
+  invitations: (WEB_FEATURES.companyClaims || WEB_FEATURES.employeeClaims) && process.env.NEXT_PUBLIC_CLAIM_INVITATIONS === "true",
   submissions: WEB_FEATURES.employeeClaims && process.env.NEXT_PUBLIC_CLAIM_SUBMISSIONS === "true",
   approvals: WEB_FEATURES.companyClaims && process.env.NEXT_PUBLIC_CLAIM_APPROVALS === "true",
   attachments: false,
