@@ -1,6 +1,8 @@
+import { WEB_FEATURES } from "@/lib/release/web-features";
+
 export const STAFF_CLAIM_FEATURES = {
-  employeePortal: false,
-  companyPortal: false,
+  employeePortal: WEB_FEATURES.employeeClaims,
+  companyPortal: WEB_FEATURES.companyClaims,
   companyCreation: false,
   invitations: false,
   submissions: false,

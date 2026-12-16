@@ -1,5 +1,7 @@
+import { WEB_FEATURES } from "@/lib/release/web-features";
+
 export const FIXED_EXPENSE_FEATURES = {
-  enabled: false,
+  enabled: WEB_FEATURES.fixedExpenses,
   editing: false,
   suggestions: false,
 } as const;

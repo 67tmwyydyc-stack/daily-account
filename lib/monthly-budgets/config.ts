@@ -1,5 +1,7 @@
+import { WEB_FEATURES } from "@/lib/release/web-features";
+
 export const MONTHLY_BUDGET_FEATURES = {
-  enabled: false,
+  enabled: WEB_FEATURES.budgets,
   editing: false,
 } as const;
 

@@ -126,6 +126,7 @@ export async function getFundAccounts(
 
   const supabase = createClient();
   const accounts: FundAccount[] = [];
+  const seenAccountIds = new Set<string>();
 
   let offset = 0;
 
@@ -165,6 +166,11 @@ export async function getFundAccounts(
         );
       }
 
+      if (seenAccountIds.has(account.id)) {
+        throw new Error("DUPLICATE_FUND_ACCOUNT");
+      }
+
+      seenAccountIds.add(account.id);
       accounts.push(account);
     }
 

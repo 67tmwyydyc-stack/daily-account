@@ -1,3 +1,5 @@
+import { WEB_FEATURES } from "@/lib/release/web-features";
+
 import type { BillType } from "./config";
 
 export const BILL_FREQUENCIES = [
@@ -45,4 +47,4 @@ export type RecurringBillRule = {
   updated_at: string;
 };
 
-export const RECURRING_BILL_ENABLED = false;
+export const RECURRING_BILL_ENABLED = WEB_FEATURES.recurringBills;
