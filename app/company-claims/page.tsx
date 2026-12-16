@@ -1,3 +1,4 @@
+import ClaimWorkspace from "@/components/staff-claims/claim-workspace";
 import PlanningSessionGuard from "@/components/financial-calendar/planning-session-guard";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -32,6 +33,7 @@ async function CompanyClaimsContent() {
   return (
     <PlanningSessionGuard key={user.id} userId={user.id}>
       <ClaimPortalShell mode="company" />
+      <ClaimWorkspace mode="company" userId={user.id} />
     </PlanningSessionGuard>
   );
 }

@@ -1,3 +1,4 @@
+import { readCompanies, readClaims } from "./client-records";
 import { readClaimItems } from "./client-response";
 
 const CLAIM_READ_PATHS = {
@@ -38,5 +39,16 @@ export async function fetchClaimData(
     throw new Error("CLAIM_READ_FAILED");
   }
 
-  return readClaimItems(await response.json());
+  const items = readClaimItems(await response.json());
+
+  if (scope === "companies") {
+    return readCompanies(items);
+  }
+
+  return readClaims(
+    items,
+    scope === "company"
+      ? params?.get("companyId") ?? undefined
+      : undefined
+  );
 }
