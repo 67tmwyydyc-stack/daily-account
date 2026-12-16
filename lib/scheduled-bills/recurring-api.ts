@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 import type {
   BillFrequency,
@@ -22,9 +22,9 @@ export async function getRecurringRules(
 ): Promise<RecurringBillRule[]> {
   const supabase = createClient();
 
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("scheduled_bill_recurring_rules")
-    .select("*")
+    .select("*", { count: "exact" })
     .eq("book_id", bookId)
     .order("next_due_date")
     .order("id")
@@ -32,6 +32,10 @@ export async function getRecurringRules(
 
   if (error) {
     throw new Error("RECURRING_RULES_LOAD_FAILED");
+  }
+
+  if (count === null || count !== (data ?? []).length) {
+    throw new Error("RECURRING_RULES_DATA_LIMIT");
   }
 
   return (data ?? []) as RecurringBillRule[];

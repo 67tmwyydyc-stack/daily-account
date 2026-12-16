@@ -1,3 +1,4 @@
+import { BILL_PAYMENT_ENABLED } from "./payment-feature";
 import { parseBillPaymentCents } from "@/lib/scheduled-bills/payment-validation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -74,6 +75,14 @@ export async function getBillPayments(
 export async function recordBillPayment(
   input: RecordBillPaymentInput
 ): Promise<void> {
+  if (!BILL_PAYMENT_ENABLED) {
+    throw new Error("BILL_PAYMENT_DISABLED");
+  }
+
+  if (!Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+    throw new Error("INVALID_PAYMENT_VERSION");
+  }
+
   const ids = [
     input.bookId,
     input.billId,
@@ -113,7 +122,13 @@ export async function recordBillPayment(
     }
   );
 
-  if (error || data?.success !== true) {
+  if (
+    error ||
+    data?.success !== true ||
+    typeof data.transaction_id !== "string" ||
+    !UUID.test(data.transaction_id) ||
+    typeof data.duplicate !== "boolean"
+  ) {
     const allowed = [
       "BOOK_ACCESS_DENIED",
       "ACCOUNTING_DATE_SETTLED",

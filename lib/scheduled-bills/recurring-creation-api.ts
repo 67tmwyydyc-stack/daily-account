@@ -1,4 +1,5 @@
-﻿import { createClient } from "@/lib/supabase/client";
+import { RECURRING_BILL_ENABLED } from "./recurring-config";
+import { createClient } from "@/lib/supabase/client";
 
 import type {
   CreateScheduledBillInput,
@@ -15,6 +16,10 @@ export async function createRecurringBillAtomic(
   endDate: string | null,
   requestId: string
 ): Promise<RecurringBillRule> {
+  if (!RECURRING_BILL_ENABLED) {
+    throw new Error("RECURRING_DISABLED");
+  }
+
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -33,7 +38,14 @@ export async function createRecurringBillAtomic(
     }
   );
 
-  if (error || !data) {
+  if (
+    error ||
+    !data ||
+    data.book_id !== input.book_id ||
+    typeof data.id !== "string" ||
+    data.frequency !== frequency ||
+    data.start_date !== input.due_date
+  ) {
     throw new Error("RECURRING_CREATE_FAILED");
   }
 
@@ -43,6 +55,10 @@ export async function createRecurringBillAtomic(
 export async function toggleRecurringBill(
   rule: RecurringBillRule
 ): Promise<RecurringBillRule> {
+  if (!RECURRING_BILL_ENABLED) {
+    throw new Error("RECURRING_DISABLED");
+  }
+
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -55,7 +71,13 @@ export async function toggleRecurringBill(
     }
   );
 
-  if (error || !data) {
+  if (
+    error ||
+    !data ||
+    data.id !== rule.id ||
+    data.book_id !== rule.book_id ||
+    data.is_active !== !rule.is_active
+  ) {
     throw new Error("RECURRING_UPDATE_FAILED");
   }
 
