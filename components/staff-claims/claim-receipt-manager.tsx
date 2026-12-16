@@ -104,6 +104,7 @@ function ReceiptPanel({
 
     try {
       await action();
+      setLoaded(false);
 
       setFile(null);
       attachmentId.current = "";

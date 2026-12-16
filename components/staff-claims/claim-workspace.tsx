@@ -12,6 +12,7 @@ import CompanyManagement from "./company-management";
 import ClaimRequestStatus from "./claim-request-status";
 import ClaimPagination from "./claim-pagination";
 import StaffClaimCard from "./staff-claim-card";
+import ClaimReceiptManager from "./claim-receipt-manager";
 import ClaimEditor from "./claim-editor";
 import CompanyReviewActions from "./company-review-actions";
 import CompanyPaymentActions from "./company-payment-actions";
@@ -139,7 +140,7 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
         <p className="rounded-xl border p-4 text-sm">{t.empty}</p>
       )}
 
-      {items.map(claim => (
+      {!source.loading && !source.error && items.map(claim => (
         <div key={claim.id + ":" + claim.updatedAt}
           className="space-y-2 rounded-2xl border bg-white p-3">
           {claim.companyName && (
@@ -153,6 +154,18 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
           )}
 
           <StaffClaimCard claim={claim} language={language} />
+
+          {!source.loading && !source.error && (
+            <ClaimReceiptManager
+              companyId={claim.companyId}
+              claimId={claim.id}
+              expectedUpdatedAt={claim.updatedAt}
+              employeeId={claim.employeeId}
+              userId={userId}
+              approvalStatus={claim.approvalStatus}
+              onChanged={refresh}
+            />
+          )}
 
           {claim.decisionReason && (
             <p className="whitespace-pre-wrap break-words text-sm">
