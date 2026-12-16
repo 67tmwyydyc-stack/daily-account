@@ -57,10 +57,18 @@ export async function readMobileFundAccounts(
     };
   });
 
-  await requireMobileFinanceAccess(
+  const latest = await requireMobileFinanceAccess(
     request,
     bookId
   );
+
+  if (
+    latest.userId !== actor.userId ||
+    latest.sessionId !== actor.sessionId ||
+    latest.role !== actor.role
+  ) {
+    throw new Error("BOOK_ACCESS_DENIED");
+  }
 
   return { bookId, date, items };
 }

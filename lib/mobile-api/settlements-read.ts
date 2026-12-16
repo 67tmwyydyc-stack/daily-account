@@ -30,10 +30,18 @@ export async function readMobileSettlement(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
-  await requireMobileFinanceAccess(
+  const latest = await requireMobileFinanceAccess(
     request,
     bookId
   );
+
+  if (
+    latest.userId !== actor.userId ||
+    latest.sessionId !== actor.sessionId ||
+    latest.role !== actor.role
+  ) {
+    throw new Error("BOOK_ACCESS_DENIED");
+  }
 
   if (!data) {
     return {
