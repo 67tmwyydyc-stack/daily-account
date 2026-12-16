@@ -1,0 +1,17 @@
+﻿{
+    "migrationCount":  2,
+    "databaseBackupVerified":  false,
+    "liveSchemaCompared":  false,
+    "migrations":  [
+                       {
+                           "file":  "202612010001_create_profiles.sql",
+                           "sha256":  "658df7567f2abdbb06c3b60e60e4d4afd4126b1d3797900855baaa5429e073f1",
+                           "bytes":  7326
+                       },
+                       {
+                           "file":  "202612020001_password_recovery.sql",
+                           "sha256":  "593f132c00dafccd4710e59582d7fe532863bda9ec2d62a1dbb5056426d720e0",
+                           "bytes":  5082
+                       }
+                   ]
+}
