@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 ﻿function object(value: unknown) {
   if (
     !value ||
@@ -32,7 +33,7 @@ export function normalizePlatformSecurityHealth(
   if (
     typeof storage.storage_rls_enabled !== "boolean" ||
     typeof row.checked_at !== "string" ||
-    !Number.isFinite(Date.parse(row.checked_at))
+    !isFinancialTimestamp(row.checked_at)
   ) {
     throw new Error("INVALID_SECURITY_HEALTH");
   }
@@ -60,6 +61,8 @@ export function normalizePlatformSecurityHealth(
     result.missingBuckets +
     result.publicBuckets +
     (result.storageRlsEnabled ? 0 : 1);
+
+  if (!Number.isSafeInteger(issueCount)) throw new Error("INVALID_SECURITY_HEALTH_COUNT");
 
   return {
     ...result,

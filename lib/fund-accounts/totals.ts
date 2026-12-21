@@ -7,6 +7,7 @@ import {
   type AccountTransaction,
   type TransactionTotals,
   calculateTransactionTotals,
+  isValidTransactionDate,
 } from "@/lib/transactions/config";
 
 import {
@@ -69,28 +70,32 @@ export function calculateFundAccountTotals(
   date: string,
   transfers: FundAccountTransfer[] = []
 ): DailyFundAccountTotals {
+  if (!isValidTransactionDate(date)) throw new Error("INVALID_FUND_DATE");
+
+  const books = new Set<string>();
+  function checkRows(rows: { id: string; book_id: string }[]) {
+    const ids = new Set<string>();
+    for (const row of rows) {
+      if (!row.book_id || !row.id) throw new Error("INVALID_FUND_ROW");
+      books.add(row.book_id);
+      if (books.size > 1) throw new Error("FUND_ACCOUNT_BOOK_MISMATCH");
+      const key = row.id.toLowerCase();
+      if (ids.has(key)) throw new Error("DUPLICATE_FUND_ROW");
+      ids.add(key);
+    }
+  }
+  checkRows(accounts);
+  checkRows(transactions);
+  checkRows(transfers);
+
   const activeTransactions = transactions.filter(
     (transaction) =>
       !transaction.is_deleted &&
       transaction.transaction_date === date
   );
 
-  const seenTransfers = new Set<string>();
-
   const activeTransfers = transfers.filter(
-    (transfer) => {
-      if (
-        transfer.is_deleted ||
-        transfer.transfer_date !== date ||
-        seenTransfers.has(transfer.id)
-      ) {
-        return false;
-      }
-
-      seenTransfers.add(transfer.id);
-
-      return true;
-    }
+    transfer => !transfer.is_deleted && transfer.transfer_date === date
   );
 
   const accountMap = new Map(

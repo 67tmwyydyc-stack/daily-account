@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { toFinancialCents } from "@/lib/financial-calendar/money";
 import { createClient } from "@/lib/supabase/client";
 import { MONTHLY_BUDGET_FEATURES } from "./config";
@@ -85,7 +86,7 @@ export async function removeMonthlyBudget(
   bookId = validateBudgetBookId(bookId);
   budgetId = validateBudgetBookId(budgetId);
 
-  if (!Number.isFinite(Date.parse(expectedUpdatedAt))) {
+  if (!isFinancialTimestamp(expectedUpdatedAt)) {
     throw new Error("INVALID_BUDGET_VERSION");
   }
 

@@ -1,3 +1,6 @@
+import { requireBillId } from "./normalize";
+import { isValidBillDate } from "./dates";
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import type {
@@ -6,7 +9,7 @@ import type {
 } from "./recurring-config";
 
 import {
-  RECURRING_BILL_ENABLED,
+  BILL_FREQUENCIES, RECURRING_BILL_ENABLED,
 } from "./recurring-config";
 
 export type CreateRecurringRuleInput = {
@@ -16,6 +19,31 @@ export type CreateRecurringRuleInput = {
   startDate: string;
   endDate?: string | null;
 };
+
+function validateSchedule(input: CreateRecurringRuleInput) {
+  requireBillId(input.bookId);
+  requireBillId(input.templateId);
+  if (!BILL_FREQUENCIES.includes(input.frequency) || !isValidBillDate(input.startDate) ||
+      input.startDate < "1900-01-01" || (input.endDate != null &&
+      (!isValidBillDate(input.endDate) || input.endDate < input.startDate))) {
+    throw new Error("INVALID_RECURRING_RULE");
+  }
+}
+
+function checkedRule(row: RecurringBillRule, bookId: string) {
+  requireBillId(row.id);
+  requireBillId(row.created_by);
+  validateSchedule({bookId: row.book_id, templateId: row.template_id,
+    frequency: row.frequency, startDate: row.start_date, endDate: row.end_date});
+  if (row.book_id !== bookId || !isValidBillDate(row.next_due_date) ||
+      row.next_due_date < row.start_date || !Number.isInteger(row.anchor_day) ||
+      row.anchor_day < 1 || row.anchor_day > 31 || typeof row.is_active !== "boolean" ||
+      !isFinancialTimestamp(row.updated_at) || !isFinancialTimestamp(row.created_at) ||
+      (row.completed_at !== null && !isFinancialTimestamp(row.completed_at))) {
+    throw new Error("INVALID_RECURRING_RULE");
+  }
+  return row;
+}
 
 export async function getRecurringRules(
   bookId: string
@@ -31,6 +59,7 @@ export async function getRecurringRules(
   const result: RecurringBillRule[] = [];
   const seen = new Set<string>();
   const pageSize = 100;
+  let expectedCount: number | undefined;
   const maxRecords = 1000;
 
   for (let offset = 0; ; offset += pageSize) {
@@ -50,7 +79,12 @@ export async function getRecurringRules(
       throw new Error("RECURRING_RULES_DATA_LIMIT");
     }
 
-    const rows = (data ?? []) as RecurringBillRule[];
+    if (!Number.isSafeInteger(count) || count < 0 || !Array.isArray(data) ||
+        data.length > pageSize || (expectedCount !== undefined && count !== expectedCount)) {
+      throw new Error("RECURRING_RULES_CHANGED");
+    }
+    expectedCount = count;
+    const rows = data as RecurringBillRule[];
 
     for (const row of rows) {
       if (
@@ -62,7 +96,7 @@ export async function getRecurringRules(
       }
 
       seen.add(row.id);
-      result.push(row);
+      result.push(checkedRule(row, bookId));
     }
 
     if (result.length > maxRecords) {
@@ -88,6 +122,7 @@ export async function createRecurringRule(
     throw new Error("RECURRING_DISABLED");
   }
 
+  validateSchedule(input);
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -105,7 +140,12 @@ export async function createRecurringRule(
     throw new Error("RECURRING_CREATE_FAILED");
   }
 
-  return data as RecurringBillRule;
+  const result = checkedRule(data, input.bookId);
+  if (result.template_id !== input.templateId || result.frequency !== input.frequency ||
+      result.start_date !== input.startDate || result.end_date !== (input.endDate ?? null)) {
+    throw new Error("INVALID_RECURRING_RULE");
+  }
+  return result;
 }
 
 export async function generateRecurringBills(
@@ -116,6 +156,8 @@ export async function generateRecurringBills(
     throw new Error("RECURRING_DISABLED");
   }
 
+  requireBillId(bookId);
+  requireBillId(ruleId);
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -126,7 +168,7 @@ export async function generateRecurringBills(
     }
   );
 
-  if (error || !Number.isInteger(data)) {
+  if (error || !Number.isSafeInteger(data) || data < 0) {
     throw new Error("RECURRING_GENERATE_FAILED");
   }
 
@@ -141,6 +183,8 @@ export async function setRecurringRuleActive(
     throw new Error("RECURRING_DISABLED");
   }
 
+  checkedRule(rule, rule.book_id);
+  if (typeof active !== "boolean") throw new Error("INVALID_RECURRING_RULE");
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -157,5 +201,9 @@ export async function setRecurringRuleActive(
     throw new Error("RECURRING_UPDATE_FAILED");
   }
 
-  return data as RecurringBillRule;
+  const result = checkedRule(data, rule.book_id);
+  if (result.id !== rule.id || result.template_id !== rule.template_id || result.is_active !== active) {
+    throw new Error("INVALID_RECURRING_RULE");
+  }
+  return result;
 }

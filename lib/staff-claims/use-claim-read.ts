@@ -33,19 +33,16 @@ export function useClaimRead(
     error: null,
   });
 
+  if (state.key !== key) {
+    setState({ key, data: null, loading: enabled, error: null });
+  }
+
   useEffect(() => {
     if (!enabled) return;
 
     const controller = new AbortController();
 
     let active = true;
-
-    setState({
-      key,
-      data: null,
-      loading: true,
-      error: null,
-    });
 
     fetchClaimData(
       scope,

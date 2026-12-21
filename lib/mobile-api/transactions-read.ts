@@ -41,9 +41,14 @@ export async function readMobileTransactions(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
+  const seen = new Set<string>();
   const items = data.map((row) => {
     if (
-      !isMobileUuid(row.id) ||
+      !row || !isMobileUuid(row.id) || seen.has(row.id.toLowerCase()) ||
+      !isMobileUuid(row.created_by) ||
+      (row.fund_account_id !== null && !isMobileUuid(row.fund_account_id)) ||
+      typeof row.title !== "string" || typeof row.category !== "string" ||
+      (row.notes !== null && typeof row.notes !== "string") ||
       row.book_id !== bookId ||
       row.transaction_date !== date ||
       (
@@ -58,6 +63,7 @@ export async function readMobileTransactions(
       throw new Error("MOBILE_UNAVAILABLE");
     }
 
+    seen.add(row.id.toLowerCase());
     return {
       id: row.id,
       bookId,
@@ -71,7 +77,9 @@ export async function readMobileTransactions(
     };
   });
 
-  await requireMobileBookAccess(request, bookId);
+  const latest = await requireMobileBookAccess(request, bookId);
+  if (latest.userId !== actor.userId || latest.sessionId !== actor.sessionId ||
+      latest.role !== actor.role) throw new Error("BOOK_ACCESS_DENIED");
 
   return {
     bookId,

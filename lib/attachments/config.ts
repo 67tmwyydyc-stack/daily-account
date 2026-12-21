@@ -55,6 +55,7 @@ export function isValidAttachmentName(
   const trimmed = name.trim();
 
   return (
+    trimmed !== "." && trimmed !== ".." &&
     Array.from(trimmed).length >= 1 &&
     Array.from(trimmed).length <= 255 &&
     !/[\u0000-\u001F\u007F/\\]/.test(trimmed)

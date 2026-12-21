@@ -1,6 +1,8 @@
 
 export const dashboardTranslations = {
   en: {
+    retryProfile: "Reload profile",
+    retrying: "Reloading...",
     dashboard: "Dashboard",
     authenticated: "Authenticated",
     welcome: "Welcome",
@@ -62,6 +64,8 @@ export const dashboardTranslations = {
   },
 
   zh: {
+    retryProfile: "\u91cd\u65b0\u52a0\u8f7d\u8d44\u6599",
+    retrying: "\u6b63\u5728\u91cd\u8bd5...",
     dashboard: "管理后台",
     authenticated: "已登录",
     welcome: "欢迎",
@@ -123,6 +127,8 @@ export const dashboardTranslations = {
   },
 
   ms: {
+    retryProfile: "Muat semula profil",
+    retrying: "Sedang memuatkan...",
     dashboard: "Papan Pemuka",
     authenticated: "Telah Log Masuk",
     welcome: "Selamat Datang",

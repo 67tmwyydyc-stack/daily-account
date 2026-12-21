@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
+import { createClient } from "@/lib/supabase/client";
 import AttachmentPanel from "@/components/attachments/attachment-panel";
 
 import {
@@ -42,6 +43,7 @@ import {
   getTransactionCategories,
   isValidTransactionDate,
   isValidTransactionTitle,
+  MAX_NOTES_LENGTH,
   type AccountTransaction,
   type TransactionType,
 } from "@/lib/transactions/config";
@@ -49,6 +51,7 @@ import {
 import {
   getTransactions,
   createTransaction,
+  recoverTransactionRequest,
   updateTransaction,
   deleteTransaction,
 } from "@/lib/transactions/api";
@@ -74,6 +77,7 @@ const translations = {
     edit: "Edit Transaction",
     remove: "Delete",
     confirmDelete: "Delete this transaction?",
+    unconfirmed: "Save outcome unknown. Close and refresh to check the record before retrying.",
     invalid: "Please enter a valid amount and check the description length.",
     error: "Operation failed. Please try again.",
     loading: "Loading transactions...",
@@ -102,6 +106,7 @@ const translations = {
     edit: "编辑交易",
     remove: "删除",
     confirmDelete: "确定删除这笔交易？",
+    unconfirmed: "\u4fdd\u5b58\u7ed3\u679c\u672a\u786e\u8ba4\u3002\u8bf7\u5173\u95ed\u5e76\u5237\u65b0\uff0c\u6838\u5bf9\u8bb0\u5f55\u540e\u518d\u91cd\u8bd5\u3002",
     invalid: "请输入有效金额，并检查交易名称长度。",
     error: "操作失败，请重试。",
     loading: "正在读取交易...",
@@ -130,6 +135,7 @@ const translations = {
     edit: "Edit Transaksi",
     remove: "Padam",
     confirmDelete: "Padam transaksi ini?",
+    unconfirmed: "Status simpanan belum disahkan. Tutup dan muat semula untuk menyemak rekod sebelum mencuba lagi.",
     invalid: "Masukkan amaun yang sah dan semak panjang keterangan.",
     error: "Operasi gagal. Sila cuba lagi.",
     loading: "Memuatkan transaksi...",
@@ -470,16 +476,123 @@ export default function DailyAccountingClient({
     setAttachmentId(null);
   }
 
+  const editVersion = useRef("");
   const [editingId, setEditingId] =
     useState<string | null>(null);
 
   const [message, setMessage] =
-    useState<"invalid" | "error" | null>(null);
+    useState<"invalid" | "unconfirmed" | "error" | null>(null);
 
   const [form, setForm] =
     useState<TransactionForm>(emptyForm("income"));
 
   const operation = useRef(false);
+  const createRequestId = useRef<string | null>(null);
+  const [requestActor, setRequestActor] = useState<string | null>(null);
+  const pendingRequestKey = requestActor
+    ? `daily-account:pending-create:${requestActor}:${bookId}`
+    : null;
+  const [pendingCreate, setPendingCreate] = useState(true);
+  useEffect(() => {
+    let active = true;
+    let authRevision = 0;
+    const supabase = createClient();
+
+    async function identify() {
+      const revision = authRevision;
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (!active || revision !== authRevision) return;
+        setRequestActor(error ? null : data.user?.id ?? null);
+      } catch {
+        if (active && revision === authRevision) {
+          setRequestActor(null);
+        }
+      }
+    }
+
+    const { data: subscription } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        authRevision++;
+        if (!active) return;
+        setRequestActor(session?.user.id ?? null);
+      });
+
+    void identify();
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+
+  useEffect(() => {
+    let active = true;
+
+    async function recover() {
+      try {
+        if (!pendingRequestKey) {
+          if (active) setPendingCreate(true);
+          return;
+        }
+
+        const legacyKey = `daily-account:pending-create:${bookId}`;
+        const legacyRequest = localStorage.getItem(legacyKey);
+
+        if (legacyRequest) {
+          const confirmed = await recoverTransactionRequest(
+            bookId,
+            legacyRequest
+          );
+
+          if (!active) return;
+
+          if (!confirmed ||
+              localStorage.getItem(legacyKey) !== legacyRequest) {
+            setPendingCreate(true);
+            return;
+          }
+
+          localStorage.removeItem(legacyKey);
+          setReload((value) => value + 1);
+        }
+        const requestId = localStorage.getItem(pendingRequestKey);
+
+        if (!requestId) {
+          if (active) setPendingCreate(false);
+          return;
+        }
+
+        const transactionId = await recoverTransactionRequest(
+          bookId,
+          requestId
+        );
+
+        if (!active) return;
+
+        if (
+          transactionId &&
+          localStorage.getItem(pendingRequestKey) === requestId
+        ) {
+          localStorage.removeItem(pendingRequestKey);
+          setPendingCreate(false);
+          setReload((value) => value + 1);
+        } else {
+          setPendingCreate(true);
+        }
+      } catch {
+        if (active) setPendingCreate(true);
+      }
+    }
+
+    void recover();
+
+    return () => {
+      active = false;
+    };
+  }, [bookId, pendingRequestKey, reload]);
+
 
   const dialogRef =
     useRef<HTMLDialogElement>(null);
@@ -629,6 +742,8 @@ export default function DailyAccountingClient({
       return;
     }
 
+    if (pendingCreate || !pendingRequestKey) return;
+    createRequestId.current = null;
     setEditingId(null);
     setForm({
       ...emptyForm(type),
@@ -647,6 +762,8 @@ export default function DailyAccountingClient({
   function openEdit(
     transaction: AccountTransaction
   ) {
+    if (transaction.book_id !== bookId || transaction.transaction_date !== date || transaction.is_deleted) return;
+    if (transferBusyRef.current || attachmentBusyRef.current || operation.current) return;
     if (
       date > getMalaysiaDate() ||
       attachmentBusyRef.current
@@ -657,6 +774,7 @@ export default function DailyAccountingClient({
     if (isSettled || !settlementReady || loading || loadFailed) return;
     if (operation.current) return;
 
+    editVersion.current = transaction.updated_at;
     setEditingId(transaction.id);
 
     setForm({
@@ -678,10 +796,11 @@ export default function DailyAccountingClient({
     if (operation.current) return;
 
     setEditorOpen(false);
-    setMessage(null);
+    setMessage((current) => current === "unconfirmed" ? current : null);
   }
 
   async function saveTransaction() {
+    if (transferBusyRef.current || attachmentBusyRef.current || operation.current) return;
     if (isSettled || !settlementReady || loading || loadFailed) return;
     if (operation.current) return;
 
@@ -735,7 +854,8 @@ export default function DailyAccountingClient({
 
     if (
       cents === null ||
-      !isValidTransactionTitle(form.title)
+      !isValidTransactionTitle(form.title) ||
+      Array.from(form.notes).length > (editingId ? MAX_NOTES_LENGTH : 1000)
     ) {
       setMessage("invalid");
       return;
@@ -760,7 +880,8 @@ export default function DailyAccountingClient({
         const updated = await updateTransaction(
           bookId,
           editingId,
-          input
+          input,
+          editVersion.current
         );
 
         setTransactions((current) =>
@@ -771,20 +892,69 @@ export default function DailyAccountingClient({
           )
         );
       } else {
-        const created = await createTransaction({
-          ...input,
-          book_id: bookId,
-        });
+        if (!pendingRequestKey || !requestActor || pendingCreate ||
+            localStorage.getItem(pendingRequestKey) ||
+            localStorage.getItem(`daily-account:pending-create:${bookId}`)) {
+          throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+        }
+
+        const { data: currentAuth, error: currentAuthError } =
+          await createClient().auth.getUser();
+
+        if (currentAuthError || currentAuth.user?.id !== requestActor) {
+          throw new Error("AUTH_REQUIRED");
+        }
+
+        if (!navigator.locks) {
+          throw new Error("REQUEST_LOCK_UNAVAILABLE");
+        }
+
+        createRequestId.current ??= crypto.randomUUID();
+
+        const requestId = createRequestId.current;
+
+        const created = await navigator.locks.request(
+          pendingRequestKey,
+          async () => {
+            if (localStorage.getItem(pendingRequestKey) ||
+                localStorage.getItem(`daily-account:pending-create:${bookId}`)) {
+              throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+            }
+
+            localStorage.setItem(pendingRequestKey, requestId);
+
+            if (localStorage.getItem(pendingRequestKey) !== requestId) {
+              throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+            }
+
+            setPendingCreate(true);
+
+            const result = await createTransaction({
+              ...input,
+              book_id: bookId,
+            }, requestId, requestActor);
+
+            if (localStorage.getItem(pendingRequestKey) === requestId) {
+              localStorage.removeItem(pendingRequestKey);
+              setPendingCreate(false);
+            }
+
+            return result;
+          }
+        );
+
+        createRequestId.current = null;
 
         setTransactions((current) => [
           created,
-          ...current,
+          ...current.filter((item) => item.id !== created.id),
         ]);
       }
 
       setEditorOpen(false);
     } catch {
-      setMessage("error");
+      setLoadFailed(true);
+      setMessage("unconfirmed");
     } finally {
       operation.current = false;
       setBusy(false);
@@ -794,6 +964,8 @@ export default function DailyAccountingClient({
   async function removeTransaction(
     transaction: AccountTransaction
   ) {
+    if (transaction.book_id !== bookId || transaction.transaction_date !== date || transaction.is_deleted) return;
+    if (transferBusyRef.current || attachmentBusyRef.current || operation.current) return;
     if (
       date > getMalaysiaDate() ||
       attachmentBusyRef.current
@@ -826,7 +998,8 @@ export default function DailyAccountingClient({
         )
       );
     } catch {
-      setMessage("error");
+      setLoadFailed(true);
+      setMessage("unconfirmed");
     } finally {
       operation.current = false;
       setBusy(false);
@@ -843,7 +1016,7 @@ export default function DailyAccountingClient({
     !settlementReady;
 
   const unavailable =
-    settlementUnavailable || isSettled;
+    settlementUnavailable || isSettled || pendingCreate || !requestActor;
 
   async function handleSettlement() {
     if (!canManage) {
@@ -853,6 +1026,9 @@ export default function DailyAccountingClient({
       transferBusyRef.current ||
       operation.current ||
       settlementUnavailable ||
+      pendingCreate ||
+      !requestActor ||
+      attachmentBusyRef.current ||
       isSettled ||
       editorOpen
     ) {
@@ -886,6 +1062,9 @@ export default function DailyAccountingClient({
       transferBusyRef.current ||
       operation.current ||
       settlementUnavailable ||
+      pendingCreate ||
+      !requestActor ||
+      attachmentBusyRef.current ||
       !isSettled ||
       editorOpen
     ) {
@@ -1092,7 +1271,7 @@ export default function DailyAccountingClient({
       )}
 
       <CreateFundTransfer
-        key={`create-transfer:${bookId}:${date}`}
+        key={`create-transfer:${bookId}:${date}:${reload}`}
         bookId={bookId}
         date={date}
         accounts={fundAccounts}
@@ -1109,6 +1288,16 @@ export default function DailyAccountingClient({
       />
 
       </>
+      )}
+
+      {pendingCreate && !loading && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          {language === "zh"
+            ? "有一笔交易尚未确认。请刷新检查，暂时不要重复新增。"
+            : language === "ms"
+              ? "Transaksi belum disahkan. Muat semula sebelum menambah transaksi."
+              : "A transaction is unconfirmed. Refresh before adding another transaction."}
+        </div>
       )}
 
       {/* Add income and expense */}
@@ -1156,7 +1345,7 @@ export default function DailyAccountingClient({
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {t.error}
+          {message === "unconfirmed" ? t.unconfirmed : t.error}
         </div>
       )}
 
@@ -1284,7 +1473,7 @@ export default function DailyAccountingClient({
                       aria-label={t.attachments}
                       title={t.attachments}
                       onClick={() => {
-                        if (operation.current || attachmentBusyRef.current) return;
+                        if (operation.current || attachmentBusyRef.current || transferBusyRef.current) return;
 
                         const dialog = attachmentDialogRef.current;
 
@@ -1365,7 +1554,7 @@ export default function DailyAccountingClient({
         settlement={settlement}
         totals={totals}
         loading={loading}
-        unavailable={settlementUnavailable}
+        unavailable={settlementUnavailable || pendingCreate || !requestActor}
         busy={busy || editorOpen || attachmentId !== null || attachmentBusy || transferBusy}
         onSettle={handleSettlement}
         onReopen={handleReopen}
@@ -1403,7 +1592,7 @@ export default function DailyAccountingClient({
         </div>
 
         {attachmentId && (
-          <AttachmentPanel
+          <AttachmentPanel bookId={bookId}
             key={`${bookId}:${date}:${attachmentId}`}
             transactionId={attachmentId}
             locked={isSettled || !settlementReady || loading || loadFailed}
@@ -1555,6 +1744,8 @@ export default function DailyAccountingClient({
                 id="transaction-amount"
                 type="text"
                 inputMode="decimal"
+                autoComplete="off"
+                enterKeyHint="next"
                 placeholder="0.00"
                 maxLength={12}
                 value={form.amount}
@@ -1643,7 +1834,7 @@ export default function DailyAccountingClient({
               <textarea
                 id="transaction-notes"
                 rows={3}
-                maxLength={2000}
+                maxLength={editingId ? MAX_NOTES_LENGTH : 1000}
                 value={form.notes}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -1694,6 +1885,7 @@ export default function DailyAccountingClient({
 
               <button
                 type="submit"
+                disabled={busy || loading || loadFailed}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#174D3B] font-semibold text-white disabled:opacity-50"
               >
 

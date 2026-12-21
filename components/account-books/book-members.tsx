@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/language";
 
@@ -103,7 +103,11 @@ const translations = {
   },
 };
 
-export default function BookMembers({
+export default function BookMembers(props: Parameters<typeof BookView>[0]) {
+  return <BookView key={props.bookId} {...props} />;
+}
+
+function BookView({
   bookId,
 }: {
   bookId: string;
@@ -179,12 +183,10 @@ export default function BookMembers({
     }
   }
 
-  useEffect(() => {
-    if (!open) return;
-
+  function showMembers() {
+    setOpen(true);
     void run(load);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, bookId]);
+  }
 
   function close() {
     if (operation.current) return;
@@ -294,7 +296,7 @@ export default function BookMembers({
           type="button"
           disabled={busy}
           className={button}
-          onClick={() => open ? close() : setOpen(true)}
+          onClick={() => open ? close() : showMembers()}
         >
           {open ? t.close : t.title}
         </button>

@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -130,7 +131,7 @@ export async function updateFixedExpense(
 
   if (
     typeof active !== "boolean" ||
-    !Number.isFinite(Date.parse(expectedUpdatedAt))
+    !isFinancialTimestamp(expectedUpdatedAt)
   ) {
     throw new Error("INVALID_REQUEST");
   }

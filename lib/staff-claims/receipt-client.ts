@@ -1,4 +1,4 @@
-import type { ClaimReceiptItem } from "./receipt-list-normalize";
+import { normalizeReceiptItems, type ClaimReceiptItem } from "./receipt-list-normalize";
 import { validateClaimReceiptSelection } from "./receipt-selection";
 
 type Scope = {
@@ -46,7 +46,7 @@ export async function loadClaimReceipts(
     throw new Error("INVALID_RECEIPT_LIST");
   }
 
-  return result.items;
+  return normalizeReceiptItems(result.items, "client");
 }
 
 export async function uploadClaimReceipt(

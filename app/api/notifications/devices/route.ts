@@ -1,3 +1,4 @@
+import { validDeviceName, validDevicePlatform, notificationUuid } from "@/lib/notifications/device-validation";
 import {
   NextRequest,
   NextResponse,
@@ -61,17 +62,8 @@ export async function POST(request: NextRequest) {
     const body = await readPinRequest(request);
 
     if (
-      typeof body.deviceName !== "string" ||
-      body.deviceName.trim().length < 1 ||
-      body.deviceName.trim().length > 100 ||
-      typeof body.platform !== "string" ||
-      ![
-        "android",
-        "ios",
-        "windows",
-        "macos",
-        "other",
-      ].includes(body.platform)
+      Object.keys(body).some(key => !["deviceName","platform","subscription"].includes(key)) ||
+      !validDeviceName(body.deviceName) || !validDevicePlatform(body.platform)
     ) {
       return reply(
         { error: "INVALID_DEVICE" },
@@ -119,7 +111,7 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    if (error || typeof data !== "string") {
+    if (error || !notificationUuid(data)) {
       return reply(
         { error: "DEVICE_REGISTRATION_FAILED" },
         409

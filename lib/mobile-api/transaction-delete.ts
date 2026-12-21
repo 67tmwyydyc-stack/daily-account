@@ -26,7 +26,7 @@ export async function deleteMobileTransaction(
 
   let query = actor.supabase
     .from("account_transactions")
-    .select("id")
+    .select("id,book_id,created_by,is_deleted")
     .eq("id", transactionId)
     .eq("book_id", bookId)
     .eq("is_deleted", false);
@@ -40,7 +40,8 @@ export async function deleteMobileTransaction(
   const { data, error } =
     await query.maybeSingle();
 
-  if (error || !data) {
+  if (error || !data || data.id !== transactionId || data.book_id !== bookId ||
+      data.is_deleted !== false || (actor.role === "staff" && data.created_by !== actor.userId)) {
     throw new Error("BOOK_ACCESS_DENIED");
   }
 

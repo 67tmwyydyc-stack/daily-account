@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -65,14 +66,14 @@ function normalizeAccount(
   validateId(a.created_by);
 
   if (
-    !isValidFundAccountName(a.name) ||
+    typeof a.name !== "string" || !isValidFundAccountName(a.name) ||
     !isValidFundAccountType(a.account_type) ||
     !isValidFundAccountScope(a.account_scope) ||
     !Number.isSafeInteger(a.sort_order) ||
     a.sort_order < 0 ||
     typeof a.is_archived !== "boolean" ||
-    typeof a.created_at !== "string" ||
-    typeof a.updated_at !== "string"
+    !isFinancialTimestamp(a.created_at) ||
+    !isFinancialTimestamp(a.updated_at)
   ) {
     throw new Error("INVALID_FUND_ACCOUNT");
   }
@@ -155,7 +156,10 @@ export async function getFundAccounts(
       );
     }
 
-    const rows = data ?? [];
+    if (!Array.isArray(data) || data.length > PAGE_SIZE) {
+      throw new Error("INVALID_FUND_PAGE");
+    }
+    const rows = data;
 
     for (const row of rows) {
       const account = normalizeAccount(row);

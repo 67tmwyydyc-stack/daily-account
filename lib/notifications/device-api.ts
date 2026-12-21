@@ -1,3 +1,5 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
+import { notificationUuid, validDeviceName, validDevicePlatform } from "./device-validation";
 ﻿import { createClient } from "@/lib/supabase/client";
 import type { DevicePlatform } from "./device-support";
 
@@ -22,16 +24,28 @@ export async function getNotificationDevices():
     throw new Error("DEVICE_LIST_FAILED");
   }
 
-  return (data ?? []) as NotificationDevice[];
+  if (!Array.isArray(data)) throw new Error("INVALID_DEVICE_LIST");
+  const seen = new Set<string>();
+  return data.map(row => {
+    if (!row || !notificationUuid(row.id) || seen.has(row.id.toLowerCase()) ||
+        !validDeviceName(row.device_name) || !validDevicePlatform(row.platform) ||
+        typeof row.is_active !== "boolean" || !isFinancialTimestamp(row.created_at) ||
+        !isFinancialTimestamp(row.last_seen_at) ||
+        Date.parse(row.last_seen_at) < Date.parse(row.created_at)) {
+      throw new Error("INVALID_DEVICE_LIST");
+    }
+    seen.add(row.id.toLowerCase());
+    return {
+      id: row.id, device_name: row.device_name, platform: row.platform,
+      is_active: row.is_active, created_at: row.created_at, last_seen_at: row.last_seen_at,
+    };
+  });
 }
 
 export async function disableNotificationDevice(
   deviceId: string
 ): Promise<void> {
-  const uuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-  if (!uuid.test(deviceId)) {
+  if (!notificationUuid(deviceId)) {
     throw new Error("INVALID_DEVICE");
   }
 
@@ -59,6 +73,10 @@ export async function disableAllNotificationDevices():
     throw new Error("DEVICES_DISABLE_FAILED");
   }
 
+  if (typeof data !== "number" &&
+      !(typeof data === "string" && /^(0|[1-9]\d*)$/.test(data))) {
+    throw new Error("INVALID_DEVICE_COUNT");
+  }
   const count = Number(data);
 
   if (!Number.isSafeInteger(count) || count < 0) {

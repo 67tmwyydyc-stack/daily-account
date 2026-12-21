@@ -1,3 +1,4 @@
+import { isMobileUuid } from "./token";
 import "server-only";
 
 import {
@@ -13,6 +14,8 @@ export async function readMobileBooks(
   offset: number,
   limit: number
 ) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) ||
+      limit < 1 || !Number.isSafeInteger(offset + limit)) throw new Error("INVALID_REQUEST");
   const actor =
     await requireActiveMobileActor(request);
 
@@ -27,7 +30,7 @@ export async function readMobileBooks(
       .order("id", { ascending: true })
       .range(offset, offset + limit);
 
-  if (error || !data) {
+  if (error || !Array.isArray(data) || data.length > limit + 1) {
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
@@ -36,7 +39,12 @@ export async function readMobileBooks(
 
   const items = [];
 
+  const ids = new Set<string>();
   for (const row of rows) {
+    if (!row || !isMobileUuid(row.id) || ids.has(row.id.toLowerCase())) {
+      throw new Error("MOBILE_UNAVAILABLE");
+    }
+    ids.add(row.id.toLowerCase());
     const roleResult =
       await actor.supabase.rpc(
         "get_book_role",

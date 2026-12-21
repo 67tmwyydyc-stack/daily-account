@@ -1,8 +1,10 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import {
   ATTACHMENT_BUCKET,
   validateAttachment,
+  isValidAttachmentName, isValidAttachmentMimeType, isValidAttachmentSize,
   type TransactionAttachment,
 } from "./config";
 
@@ -12,9 +14,27 @@ const UUID_PATTERN =
 const PREVIEW_EXPIRY_SECONDS = 60;
 
 function validateId(id: string): void {
-  if (!UUID_PATTERN.test(id)) {
+  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
     throw new Error("INVALID_ID");
   }
+}
+
+const columns =
+  "id,transaction_id,uploaded_by,file_name,storage_path,mime_type,file_size,is_deleted,deleted_at,deleted_by,created_at";
+
+function checkedAttachment(value: unknown, bookId: string, transactionId: string) {
+  const row = value as TransactionAttachment;
+  if (!row || row.transaction_id !== transactionId || row.is_deleted !== false ||
+      row.deleted_at !== null || row.deleted_by !== null ||
+      typeof row.file_name !== "string" || !isValidAttachmentName(row.file_name) ||
+      !isValidAttachmentMimeType(row.mime_type) || !isValidAttachmentSize(row.file_size) ||
+      !isFinancialTimestamp(row.created_at)) throw new Error("INVALID_ATTACHMENT_RESPONSE");
+  validateId(row.id);
+  validateId(row.uploaded_by);
+  if (row.storage_path !== [row.uploaded_by, bookId, transactionId, row.id].join("/")) {
+    throw new Error("INVALID_ATTACHMENT_RESPONSE");
+  }
+  return row;
 }
 
 async function readResponse(response: Response) {
@@ -34,12 +54,15 @@ async function readResponse(response: Response) {
 }
 
 export async function getAttachments(
+  bookId: string,
   transactionId: string
 ): Promise<TransactionAttachment[]> {
   validateId(transactionId);
 
   const supabase = createClient();
 
+  validateId(bookId);
+  const seen = new Set<string>();
   const records: TransactionAttachment[] = [];
 
   const pageSize = 100;
@@ -47,9 +70,7 @@ export async function getAttachments(
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await supabase
       .from("transaction_attachments")
-      .select(
-        "id, transaction_id, uploaded_by, file_name, storage_path, mime_type, file_size, is_deleted, deleted_at, deleted_by, created_at"
-      )
+      .select(columns)
       .eq("transaction_id", transactionId)
       .eq("is_deleted", false)
       .order("created_at", {
@@ -66,10 +87,14 @@ export async function getAttachments(
       );
     }
 
-    const page =
-      (data || []) as TransactionAttachment[];
-
-    records.push(...page);
+    if (!Array.isArray(data) || data.length > pageSize) throw new Error("INVALID_ATTACHMENT_RESPONSE");
+    const page = data;
+    for (const item of page) {
+      const row = checkedAttachment(item, bookId, transactionId);
+      if (seen.has(row.id)) throw new Error("DUPLICATE_ATTACHMENT");
+      seen.add(row.id);
+      records.push(row);
+    }
 
     if (page.length < pageSize) {
       break;
@@ -80,11 +105,13 @@ export async function getAttachments(
 }
 
 export async function uploadAttachment(
+  bookId: string,
   transactionId: string,
   file: File
 ): Promise<TransactionAttachment> {
   validateId(transactionId);
 
+  validateId(bookId);
   const validationError =
     validateAttachment(file);
 
@@ -113,53 +140,33 @@ export async function uploadAttachment(
 
   const result = await readResponse(response);
 
-  const attachment = Array.isArray(
-    result?.attachment
-  )
-    ? result.attachment[0]
-    : result?.attachment;
-
-  if (
-    !attachment ||
-    typeof attachment.id !== "string" ||
-    !UUID_PATTERN.test(attachment.id) ||
-    attachment.transaction_id !== transactionId ||
-    attachment.is_deleted !== false
-  ) {
-    throw new Error(
-      "INVALID_ATTACHMENT_RESPONSE"
-    );
+  const rows = result?.attachment;
+  const attachment = checkedAttachment(
+    Array.isArray(rows) && rows.length === 1 ? rows[0] : rows, bookId, transactionId
+  );
+  if (attachment.file_size !== file.size || attachment.mime_type !== file.type) {
+    throw new Error("INVALID_ATTACHMENT_RESPONSE");
   }
-
-  return attachment as TransactionAttachment;
+  return attachment;
 }
 
 export async function getAttachmentPreviewUrl(
-  attachmentId: string
+  bookId: string, transactionId: string, attachmentId: string
 ): Promise<string> {
+  validateId(bookId);
+  validateId(transactionId);
   validateId(attachmentId);
-
   const supabase = createClient();
 
-  const {
-    data: attachment,
-    error: attachmentError,
-  } = await supabase
-    .from("transaction_attachments")
-    .select("storage_path")
-    .eq("id", attachmentId)
-    .eq("is_deleted", false)
-    .maybeSingle();
-
-  if (
-    attachmentError ||
-    !attachment?.storage_path
-  ) {
-    throw new Error(
-      "ATTACHMENT_NOT_FOUND"
-    );
+  async function readActive() {
+    const { data, error } = await supabase.from("transaction_attachments")
+      .select(columns).eq("id", attachmentId).eq("transaction_id", transactionId)
+      .eq("is_deleted", false).maybeSingle();
+    if (error || data?.id !== attachmentId) throw new Error("ATTACHMENT_NOT_FOUND");
+    return checkedAttachment(data, bookId, transactionId);
   }
 
+  const attachment = await readActive();
   const { data, error } =
     await supabase.storage
       .from(ATTACHMENT_BUCKET)
@@ -174,6 +181,9 @@ export async function getAttachmentPreviewUrl(
     );
   }
 
+  const current = await readActive();
+  if (current.storage_path !== attachment.storage_path ||
+      new URL(data.signedUrl).protocol !== "https:") throw new Error("ATTACHMENT_PREVIEW_FAILED");
   return data.signedUrl;
 }
 

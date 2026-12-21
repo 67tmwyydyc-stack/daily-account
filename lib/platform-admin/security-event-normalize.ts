@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 ﻿import type {
   PlatformSecurityEvent,
   SecuritySeverity,
@@ -20,7 +21,7 @@ function object(value: unknown) {
 function timestamp(value: unknown): string {
   if (
     typeof value !== "string" ||
-    !Number.isFinite(Date.parse(value))
+    !isFinancialTimestamp(value)
   ) {
     throw new Error("INVALID_SECURITY_TIMESTAMP");
   }
@@ -46,12 +47,12 @@ export function normalizeSecurityEvent(
   }
 
   if (
-    !["info","warning","high","critical"]
-      .includes(String(row.severity)) ||
-    !["authentication","database","storage","billing","application"]
-      .includes(String(row.source)) ||
-    !["open","investigating","resolved"]
-      .includes(String(row.status))
+    typeof row.severity !== "string" || !["info","warning","high","critical"]
+      .includes(row.severity) ||
+    typeof row.source !== "string" || !["authentication","database","storage","billing","application"]
+      .includes(row.source) ||
+    typeof row.status !== "string" || !["open","investigating","resolved"]
+      .includes(row.status)
   ) {
     throw new Error("INVALID_SECURITY_EVENT_ENUM");
   }
@@ -64,6 +65,7 @@ export function normalizeSecurityEvent(
     : timestamp(row.resolved_at);
 
   if (
+    (resolvedAt !== null && Date.parse(resolvedAt) < Date.parse(createdAt)) ||
     Date.parse(lastSeenAt) < Date.parse(createdAt) ||
     (row.status === "resolved") !== (resolvedAt !== null)
   ) {
@@ -98,7 +100,7 @@ export function normalizeSecurityEventList(
   const items = row.items.map(normalizeSecurityEvent);
 
   if (
-    new Set(items.map(item => item.id)).size !==
+    new Set(items.map(item => item.id.toLowerCase())).size !==
     items.length
   ) {
     throw new Error("DUPLICATE_SECURITY_EVENT");

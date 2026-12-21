@@ -1,17 +1,58 @@
-﻿{
-    "migrationCount":  2,
-    "databaseBackupVerified":  false,
-    "liveSchemaCompared":  false,
-    "migrations":  [
-                       {
-                           "file":  "202612010001_create_profiles.sql",
-                           "sha256":  "658df7567f2abdbb06c3b60e60e4d4afd4126b1d3797900855baaa5429e073f1",
-                           "bytes":  7326
-                       },
-                       {
-                           "file":  "202612020001_password_recovery.sql",
-                           "sha256":  "593f132c00dafccd4710e59582d7fe532863bda9ec2d62a1dbb5056426d720e0",
-                           "bytes":  5082
-                       }
-                   ]
+{
+  "migrationCount": 10,
+  "databaseBackupVerified": false,
+  "liveSchemaCompared": false,
+  "migrations": [
+    {
+      "file": "202612010001_create_profiles.sql",
+      "sha256": "15bfb14c99814016a821b6109cba41161662142455a5f8d24fb2556656ec8074",
+      "bytes": 7043
+    },
+    {
+      "file": "202612020001_password_recovery.sql",
+      "sha256": "661a9e0701b1e9e7e81807de3f7cefaefae0330103601ad9b54f131ba85a452f",
+      "bytes": 4863
+    },
+    {
+      "file": "20261216160000_planning_security.sql",
+      "sha256": "b41866ed0db23361cbebcd0f119996949b112a62da2cf9c555352ba24e066fe5",
+      "bytes": 1734
+    },
+    {
+      "file": "20261216160100_budget_access.sql",
+      "sha256": "eb4688b7acdcbf8542ad63c5315f589ce305be211f8205994286672e29dcffe4",
+      "bytes": 804
+    },
+    {
+      "file": "20261216162500_recurring_payment_access.sql",
+      "sha256": "687adeff3530673204230c1d260744db3f393a78165935e725cdbc47e558155c",
+      "bytes": 1120
+    },
+    {
+      "file": "20261216163000_forecast_book_guard.sql",
+      "sha256": "c3c1abc88ee3cec3cade03c9dba41de5d6302b0bd33ad609009f5a4044d5be93",
+      "bytes": 854
+    },
+    {
+      "file": "20261216164000_claim_core_access.sql",
+      "sha256": "007cc535873a38e3ff2b4ff4c96d01fc4fd4179ca27ab0012b845f6df6876a0e",
+      "bytes": 766
+    },
+    {
+      "file": "20261216165000_claim_company_access.sql",
+      "sha256": "26d62006fc254b7e18b3783cd20249d7660e76d27af240ee6f7a49f3aec7ba89",
+      "bytes": 917
+    },
+    {
+      "file": "20261216170000_claim_receipt_access.sql",
+      "sha256": "5d1061ad8aa28dcfd1643952c7b4dd8e3b6e5444853509db59df266de3e88170",
+      "bytes": 1280
+    },
+    {
+      "file": "20261216170100_claim_receipt_definitions.sql",
+      "sha256": "420b94528fed217f966ef51d97902c2e2f822e72e5d7401330739b481f01c963",
+      "bytes": 6001
+    }
+  ],
+  "hashFormat": "UTF-8 LF"
 }

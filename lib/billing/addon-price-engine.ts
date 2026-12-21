@@ -8,6 +8,7 @@ export function calculateAddonPrice(
   quantity: number
 ) {
   if (
+    typeof code !== "string" ||
     !Object.prototype.hasOwnProperty.call(
       BILLING_ADDONS, code
     ) ||

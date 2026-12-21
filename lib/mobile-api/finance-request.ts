@@ -10,6 +10,8 @@ export async function readFinanceRequest(
   requestId: string,
   type: "transfer" | "settlement"
 ) {
+  if (!isMobileUuid(bookId) || !isMobileUuid(requestId) ||
+      (type !== "transfer" && type !== "settlement")) throw new Error("INVALID_REQUEST");
   const actor = await requireMobileFinanceAccess(
     request,
     bookId
@@ -40,6 +42,7 @@ export async function readFinanceRequest(
   );
 
   if (
+    latest.sessionId !== actor.sessionId ||
     latest.userId !== actor.userId ||
     latest.role !== actor.role
   ) {

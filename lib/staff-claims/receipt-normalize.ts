@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type {
   ClaimReceipt,
   ClaimReceiptMimeType,
@@ -67,7 +68,7 @@ export function normalizeClaimReceipt(
 
   if (
     typeof row.created_at !== "string" ||
-    !Number.isFinite(Date.parse(row.created_at))
+    !isFinancialTimestamp(row.created_at)
   ) {
     throw new Error("INVALID_RECEIPT_DATE");
   }

@@ -439,7 +439,7 @@ export default function HistoryDayTransactions({
                       </button>
 
                       {expanded && (
-                        <AttachmentPanel
+                        <AttachmentPanel bookId={bookId}
                           key={transaction.id}
                           transactionId={transaction.id}
                           locked={true}

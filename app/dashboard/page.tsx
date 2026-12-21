@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { connection } from "next/server";
 
+import DashboardLoading from "./dashboard-loading";
 import { Suspense } from "react";
 
 import { createClient } from "@/lib/supabase/server";
@@ -45,7 +46,7 @@ async function DashboardContent() {
 <DashboardClient
       profile={profileError ? null : profile}
       email={user.email ?? null}
-      profileError={Boolean(profileError)}
+      profileError={Boolean(profileError) || !profile}
     />
 </MobileAppShell>
   );
@@ -62,11 +63,11 @@ export default function DashboardPage() {
           >
             <div
               aria-hidden="true"
-              className="h-9 w-9 animate-spin rounded-full border-4 border-[#DDE5DB] border-t-[#174D3B]"
+              className="h-9 w-9 motion-safe:animate-spin rounded-full border-4 border-[#DDE5DB] border-t-[#174D3B]"
             />
 
             <p className="text-sm font-medium">
-              Loading your dashboard...
+              <DashboardLoading />
             </p>
           </div>
         </main>

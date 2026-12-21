@@ -110,12 +110,14 @@ const translations = {
 };
 
 interface AttachmentPanelProps {
+  bookId: string;
   transactionId: string;
   locked?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }
 
 export default function AttachmentPanel({
+  bookId,
   transactionId,
   locked = false,
   onBusyChange,
@@ -140,6 +142,7 @@ export default function AttachmentPanel({
 
   const [reload, setReload] = useState(0);
 
+  const generation = useRef(0);
   const operation = useRef(false);
 
   const cameraRef =
@@ -152,34 +155,41 @@ export default function AttachmentPanel({
     useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    let active = true;
-
+    const counter = generation;
     async function load() {
+      const current = ++counter.current;
+      if (document.hidden || !navigator.onLine) {
+        setAttachments([]);
+        setLoading(true);
+        return;
+      }
       try {
-        const records =
-          await getAttachments(transactionId);
-
-        if (active) {
+        const records = await getAttachments(bookId, transactionId);
+        if (current === counter.current) {
           setAttachments(records);
           setLoadFailed(false);
         }
       } catch {
-        if (active) {
+        if (current === counter.current) {
+          setAttachments([]);
           setLoadFailed(true);
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (current === counter.current && !document.hidden && navigator.onLine) setLoading(false);
       }
     }
 
     void load();
-
+    window.addEventListener("offline", load);
+    window.addEventListener("online", load);
+    document.addEventListener("visibilitychange", load);
     return () => {
-      active = false;
+      counter.current++;
+      window.removeEventListener("offline", load);
+      window.removeEventListener("online", load);
+      document.removeEventListener("visibilitychange", load);
     };
-  }, [transactionId, reload]);
+  }, [bookId, transactionId, reload]);
 
   function beginOperation() {
     operation.current = true;
@@ -198,6 +208,7 @@ export default function AttachmentPanel({
   function refresh() {
     if (operation.current) return;
 
+    setAttachments([]);
     setLoading(true);
     setLoadFailed(false);
     setReload((value) => value + 1);
@@ -217,6 +228,7 @@ export default function AttachmentPanel({
       return;
     }
 
+    const currentGeneration = generation.current;
     const selected = Array.from(files);
 
     if (selected.length > 10) {
@@ -234,6 +246,10 @@ export default function AttachmentPanel({
         index < selected.length;
         index++
       ) {
+        if (generation.current !== currentGeneration || document.hidden || !navigator.onLine) {
+          failed += selected.length - index;
+          break;
+        }
         setProgress(
           `${t.uploading} ${index + 1}/${selected.length}`
         );
@@ -244,12 +260,18 @@ export default function AttachmentPanel({
               selected[index]
             );
 
+          if (generation.current !== currentGeneration || document.hidden || !navigator.onLine) {
+            failed += selected.length - index;
+            break;
+          }
           const attachment =
             await uploadAttachment(
+              bookId,
               transactionId,
               file
             );
 
+          if (generation.current !== currentGeneration) continue;
           setAttachments((current) => [
             attachment,
             ...current.filter(
@@ -280,6 +302,7 @@ export default function AttachmentPanel({
       return;
     }
 
+    const version = generation.current;
     const previewWindow = window.open(
       "about:blank",
       "_blank"
@@ -297,12 +320,14 @@ export default function AttachmentPanel({
     try {
       const url =
         await getAttachmentPreviewUrl(
+          bookId, transactionId,
           attachment.id
         );
 
       const parsedUrl = new URL(url);
 
-      if (parsedUrl.protocol !== "https:") {
+      if (generation.current !== version || document.hidden || !navigator.onLine ||
+          previewWindow.closed || parsedUrl.protocol !== "https:") {
         throw new Error("INVALID_PREVIEW_URL");
       }
 
@@ -387,7 +412,7 @@ export default function AttachmentPanel({
             aria-label={t.refresh}
             disabled={busy || loading}
             onClick={refresh}
-            className="rounded-lg p-2 text-gray-500 hover:bg-gray-200 disabled:opacity-40"
+            className="mobile-touch-target inline-flex items-center justify-center rounded-lg p-2 text-gray-500 hover:bg-gray-200 disabled:opacity-40"
           >
             <RefreshCw
               size={16}
@@ -517,11 +542,11 @@ export default function AttachmentPanel({
       )}
 
       {loading ? (
-        <p className="py-3 text-center text-sm text-gray-500">
+        <p role="status" className="py-3 text-center text-sm text-gray-500">
           {t.loading}
         </p>
       ) : loadFailed ? (
-        <p className="py-3 text-center text-sm text-red-600">
+        <p role="alert" className="py-3 text-center text-sm text-red-600">
           {t.loadError}
         </p>
       ) : attachments.length === 0 ? (
@@ -567,12 +592,12 @@ export default function AttachmentPanel({
               <button
                 type="button"
                 title={t.preview}
-                aria-label={t.preview}
+                aria-label={t.preview + ": " + attachment.file_name}
                 disabled={busy || loading}
                 onClick={() =>
                   void handlePreview(attachment)
                 }
-                className="rounded-lg p-2 text-[#174D3B] hover:bg-green-50 disabled:opacity-40"
+                className="mobile-touch-target inline-flex items-center justify-center rounded-lg p-2 text-[#174D3B] hover:bg-green-50 disabled:opacity-40"
               >
                 <Eye size={19} />
               </button>
@@ -581,12 +606,12 @@ export default function AttachmentPanel({
                 <button
                   type="button"
                   title={t.remove}
-                  aria-label={t.remove}
+                  aria-label={t.remove + ": " + attachment.file_name}
                   disabled={uploadDisabled}
                   onClick={() =>
                     void handleRemove(attachment)
                   }
-                  className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                  className="mobile-touch-target inline-flex items-center justify-center rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-40"
                 >
                   <Trash2 size={19} />
                 </button>

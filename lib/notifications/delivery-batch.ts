@@ -1,3 +1,4 @@
+import { notificationUuid } from "./device-validation";
 ﻿import "server-only";
 
 import {
@@ -41,6 +42,13 @@ export async function runNotificationDeliveryBatch() {
 
   if (claims.length > 20) {
     throw new Error("INVALID_BATCH_SIZE");
+  }
+
+  const ids = new Set<string>();
+  for (const claim of claims) {
+    if (!notificationUuid(claim?.delivery_id) || !notificationUuid(claim.delivery_claim_token) ||
+        ids.has(claim.delivery_id.toLowerCase())) throw new Error("INVALID_DELIVERY_CLAIM");
+    ids.add(claim.delivery_id.toLowerCase());
   }
 
   let processed = 0;

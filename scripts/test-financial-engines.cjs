@@ -13,8 +13,8 @@ function load(file) {
         return cache.get(file).exports;
     }
 
-    const module = { exports: {} };
-    cache.set(file, module);
+    const loadedModule = { exports: {} };
+    cache.set(file, loadedModule);
 
     const source = fs.readFileSync(file, "utf8");
 
@@ -45,9 +45,9 @@ function load(file) {
         "module",
         "exports",
         output
-    )(localRequire, module, module.exports);
+    )(localRequire, loadedModule, loadedModule.exports);
 
-    return module.exports;
+    return loadedModule.exports;
 }
 
 const budget = load("lib/monthly-budgets/budget-engine.ts");

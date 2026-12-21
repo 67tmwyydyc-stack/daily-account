@@ -1,5 +1,9 @@
 export const paymentWorkspaceText = {
   zh: {
+    remaining: "记录后尚欠",
+    settled: "记录后将结清",
+    exceeds: "付款金额超过尚欠金额",
+    format: "请输入正数，最多两位小数",
     record: "记录付款",
     outstanding: "尚未付款",
     amount: "付款金额 (RM)",
@@ -20,6 +24,10 @@ export const paymentWorkspaceText = {
     notice: "仅记录实际已完成的付款，不会发起银行转账。",
   },
   en: {
+    remaining: "Remaining after recording",
+    settled: "This entry will settle the balance",
+    exceeds: "Payment exceeds the outstanding balance",
+    format: "Enter a positive amount with up to two decimal places",
     record: "Record payment",
     outstanding: "Outstanding",
     amount: "Payment amount (RM)",
@@ -40,6 +48,10 @@ export const paymentWorkspaceText = {
     notice: "Records completed payments only. No bank transfer is initiated.",
   },
   ms: {
+    remaining: "Baki selepas direkodkan",
+    settled: "Baki akan dijelaskan selepas direkodkan",
+    exceeds: "Bayaran melebihi baki tertunggak",
+    format: "Masukkan amaun positif dengan maksimum dua tempat perpuluhan",
     record: "Rekod bayaran",
     outstanding: "Belum dibayar",
     amount: "Jumlah bayaran (RM)",

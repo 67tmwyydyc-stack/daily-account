@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -87,15 +88,16 @@ function normalizeTransfer(
       : NaN;
 
   if (
+    !/^\d{1,9}(\.\d{1,2})?$/.test(String(data.amount)) ||
     !isValidTransactionAmount(amount) ||
-    data.from_account_id === data.to_account_id ||
+    String(data.from_account_id).toLowerCase() === String(data.to_account_id).toLowerCase() ||
     typeof data.transfer_date !== "string" ||
     !isValidTransactionDate(data.transfer_date) ||
     typeof data.notes !== "string" ||
     !isValidTransactionNotes(data.notes) ||
     typeof data.is_deleted !== "boolean" ||
-    typeof data.created_at !== "string" ||
-    typeof data.updated_at !== "string"
+    !isFinancialTimestamp(data.created_at) ||
+    !isFinancialTimestamp(data.updated_at)
   ) {
     throw new Error("INVALID_TRANSFER_RESPONSE");
   }
@@ -189,7 +191,10 @@ export async function getFundAccountTransfers(
       throw new Error("TRANSFERS_LOAD_FAILED");
     }
 
-    const rows = data ?? [];
+    if (!Array.isArray(data) || data.length > PAGE_SIZE) {
+      throw new Error("INVALID_FUND_PAGE");
+    }
+    const rows = data;
 
     for (const row of rows) {
       const transfer = normalizeTransfer(row);
@@ -204,10 +209,10 @@ export async function getFundAccountTransfers(
         );
       }
 
-      if (!seen.has(transfer.id)) {
-        seen.add(transfer.id);
-        transfers.push(transfer);
-      }
+      const key = transfer.id.toLowerCase();
+      if (seen.has(key)) throw new Error("DUPLICATE_TRANSFER");
+      seen.add(key);
+      transfers.push(transfer);
     }
 
     if (rows.length < PAGE_SIZE) {
@@ -221,8 +226,10 @@ export async function getFundAccountTransfers(
 }
 
 export async function createFundAccountTransfer(
-  input: CreateFundAccountTransferInput
+  input: CreateFundAccountTransferInput,
+  requestId: string = crypto.randomUUID()
 ): Promise<FundAccountTransfer> {
+  validateId(requestId);
   validateId(input.book_id);
   validateId(input.from_account_id);
   validateId(input.to_account_id);
@@ -247,16 +254,17 @@ export async function createFundAccountTransfer(
     throw new Error("INVALID_TRANSFER_DATE");
   }
 
-  if (!isValidTransactionNotes(input.notes)) {
+  if (!isValidTransactionNotes(input.notes) || Array.from(input.notes).length > 1000) {
     throw new Error("INVALID_TRANSFER_NOTES");
   }
 
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
-    "create_fund_account_transfer",
+    "create_fund_transfer_idempotent",
     {
       p_book_id: input.book_id,
+      p_request_id: requestId,
       p_from_account_id:
         input.from_account_id,
       p_to_account_id:
@@ -289,6 +297,7 @@ export async function createFundAccountTransfer(
     transfer.transfer_date !==
       input.transfer_date ||
     transfer.amount !== input.amount ||
+    transfer.notes !== input.notes.trim() ||
     transfer.is_deleted
   ) {
     throw new Error(
@@ -361,7 +370,7 @@ export function calculateFundTransferTotals(
     if (
       transfer.is_deleted ||
       transfer.transfer_date !== date ||
-      seen.has(transfer.id)
+      seen.has(transfer.id.toLowerCase())
     ) {
       continue;
     }
@@ -376,7 +385,7 @@ export function calculateFundTransferTotals(
       continue;
     }
 
-    seen.add(transfer.id);
+    seen.add(transfer.id.toLowerCase());
 
     if (
       !isValidTransactionAmount(

@@ -1,3 +1,4 @@
+import { notificationUuid } from "./device-validation";
 ﻿import "server-only";
 
 import {
@@ -21,12 +22,9 @@ export async function processNotificationDelivery(
     throw new Error("PUSH_DELIVERY_DISABLED");
   }
 
-  const uuid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
   if (
-    !uuid.test(deliveryId) ||
-    !uuid.test(claimToken)
+    !notificationUuid(deliveryId) ||
+    !notificationUuid(claimToken)
   ) {
     throw new Error("INVALID_DELIVERY_CLAIM");
   }
@@ -43,7 +41,7 @@ export async function processNotificationDelivery(
     args
   );
 
-  if (error) {
+  if (error || !Array.isArray(data) || data.length > 1) {
     throw new Error("DELIVERY_TARGET_FAILED");
   }
 

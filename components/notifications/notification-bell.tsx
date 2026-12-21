@@ -57,7 +57,10 @@ export default function NotificationBell({
 
     const { data: authListener } =
       supabase.auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_OUT") clear();
+        if (event === "SIGNED_OUT" || event === "SIGNED_IN") clear();
+        if (event === "SIGNED_IN") window.setTimeout(() => {
+          if (active) void refresh();
+        }, 0);
       });
 
     void refresh();

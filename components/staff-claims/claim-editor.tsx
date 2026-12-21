@@ -95,7 +95,7 @@ export default function ClaimEditor({
         <label className="block text-sm">
           {t.date}
           <input className={field} type="date" required
-            max={getMalaysiaToday()} value={date}
+            min="1900-01-01" max={getMalaysiaToday()} value={date}
             onChange={e => setDate(e.target.value)} />
         </label>
 
@@ -113,7 +113,7 @@ export default function ClaimEditor({
 
         <label className="block text-sm">
           {t.amount}
-          <input className={field} required inputMode="decimal"
+          <input className={field} required inputMode="decimal" autoComplete="off" enterKeyHint="done"
             maxLength={12} value={amount}
             onChange={e => setAmount(e.target.value)} />
         </label>

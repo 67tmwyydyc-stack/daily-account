@@ -35,12 +35,13 @@ export async function readMobileFundTransfers(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
+  const seen = new Set<string>();
   const items = data.map((row) => {
     if (
-      !isMobileUuid(row.id) ||
+      !row || !isMobileUuid(row.id) || seen.has(row.id.toLowerCase()) ||
       !isMobileUuid(row.from_account_id) ||
       !isMobileUuid(row.to_account_id) ||
-      row.from_account_id === row.to_account_id ||
+      row.from_account_id.toLowerCase() === row.to_account_id.toLowerCase() ||
       row.book_id !== bookId ||
       row.transfer_date !== date ||
       typeof row.notes !== "string"
@@ -48,6 +49,7 @@ export async function readMobileFundTransfers(
       throw new Error("MOBILE_UNAVAILABLE");
     }
 
+    seen.add(row.id.toLowerCase());
     return {
       id: row.id,
       fromAccountId: row.from_account_id,

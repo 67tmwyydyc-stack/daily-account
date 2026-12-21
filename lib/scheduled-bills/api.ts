@@ -1,3 +1,5 @@
+import { billPage, normalizeBill, requireBillId, validateBillFields } from "./normalize";
+import { isValidTransactionAmount } from "../transactions/config";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -25,7 +27,8 @@ export async function getScheduledBills(
   billType?: BillType,
   page = 0
 ): Promise<ScheduledBill[]> {
-  if (!Number.isSafeInteger(page) || page < 0) {
+  requireBillId(bookId);
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(page * PAGE_SIZE + PAGE_SIZE)) {
     throw new Error("INVALID_PAGE");
   }
 
@@ -51,12 +54,13 @@ export async function getScheduledBills(
     throw new Error("BILLS_LOAD_FAILED");
   }
 
-  return (data ?? []) as ScheduledBill[];
+  return billPage(data, PAGE_SIZE, bookId, billType);
 }
 
 export async function getUpcomingBills(
   bookId: string
 ): Promise<ScheduledBill[]> {
+  requireBillId(bookId);
   const supabase = createClient();
 
   const { data, error } = await supabase
@@ -72,12 +76,14 @@ export async function getUpcomingBills(
     throw new Error("BILLS_LOAD_FAILED");
   }
 
-  return (data ?? []) as ScheduledBill[];
+  return billPage(data, UPCOMING_BILL_CARD_LIMIT, bookId, undefined, true);
 }
 
 export async function createScheduledBill(
   input: CreateScheduledBillInput
 ): Promise<ScheduledBill> {
+  validateBillFields(input);
+  if (!isValidTransactionAmount(input.amount)) throw new Error("INVALID_BILL_TOTALS");
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -97,13 +103,18 @@ export async function createScheduledBill(
     throw new Error("BILL_CREATE_FAILED");
   }
 
-  return data as ScheduledBill;
+  return normalizeBill(data, input.book_id, input.bill_type);
 }
 
 export async function updateScheduledBill(
   bill: ScheduledBill,
   input: UpdateScheduledBillInput
 ): Promise<ScheduledBill> {
+  normalizeBill(bill, bill.book_id);
+  validateBillFields({ ...bill, ...input });
+  if (!isValidTransactionAmount(input.amount) || input.amount < bill.paid_amount) {
+    throw new Error("INVALID_BILL_TOTALS");
+  }
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -128,12 +139,13 @@ export async function updateScheduledBill(
     );
   }
 
-  return data as ScheduledBill;
+  return normalizeBill(data, bill.book_id, bill.bill_type, bill.id);
 }
 
 export async function cancelScheduledBill(
   bill: ScheduledBill
 ): Promise<ScheduledBill> {
+  normalizeBill(bill, bill.book_id);
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -153,7 +165,9 @@ export async function cancelScheduledBill(
     );
   }
 
-  return data as ScheduledBill;
+  const result = normalizeBill(data, bill.book_id, bill.bill_type, bill.id);
+  if (result.status !== "cancelled") throw new Error("INVALID_BILL_STATUS");
+  return result;
 }
 
 export async function getScheduledBill(
@@ -180,5 +194,5 @@ export async function getScheduledBill(
     throw new Error("BILL_LOAD_FAILED");
   }
 
-  return data as ScheduledBill;
+  return normalizeBill(data, bookId, undefined, billId);
 }

@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 ﻿import type {
   PlatformAnalyticsPublication,
   AnalyticsMetricCode,
@@ -46,12 +47,12 @@ export function normalizeAnalyticsPublications(
         row.period_month
       ) ||
       row.cohort_code !== "commercial" ||
-      !["active_book_band","settlement_activity_band"]
-        .includes(String(row.metric_code)) ||
-      !["30-49","50-99","100-249","250-499","500-999","1000+"]
-        .includes(String(row.value_band)) ||
+      typeof row.metric_code !== "string" || !["active_book_band","settlement_activity_band"]
+        .includes(row.metric_code) ||
+      typeof row.value_band !== "string" || !["30-49","50-99","100-249","250-499","500-999","1000+"]
+        .includes(row.value_band) ||
       typeof row.published_at !== "string" ||
-      !Number.isFinite(Date.parse(row.published_at))
+      !isFinancialTimestamp(row.published_at)
     ) {
       throw new Error("INVALID_ANALYTICS_ITEM");
     }

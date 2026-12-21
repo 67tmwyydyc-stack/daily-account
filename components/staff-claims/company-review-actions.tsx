@@ -104,7 +104,7 @@ export default function CompanyReviewActions({
           {decision === "partial" && (
             <label className="block text-sm">
               {t.amount}
-              <input value={amount} inputMode="decimal"
+              <input required value={amount} inputMode="decimal" autoComplete="off" enterKeyHint="next"
                 maxLength={12}
                 onChange={e => setAmount(e.target.value)}
                 className="mt-1 w-full rounded-lg border bg-white p-3" />

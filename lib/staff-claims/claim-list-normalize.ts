@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import {
   requireClaimObject,
   requireClaimUuid,
@@ -85,7 +86,7 @@ export function normalizeClaimList(
       submittedAt !== null &&
       (
         typeof submittedAt !== "string" ||
-        !Number.isFinite(Date.parse(submittedAt))
+        !isFinancialTimestamp(submittedAt)
       )
     ) {
       throw new Error("INVALID_SUBMISSION_DATE");

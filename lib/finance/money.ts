@@ -1,5 +1,5 @@
 export function toCents(value: string | number): number {
-  if (typeof value === "number" && !Number.isFinite(value)) {
+  if (typeof value !== "string" && !Number.isFinite(value)) {
     throw new Error("INVALID_MONEY");
   }
 
@@ -46,6 +46,7 @@ export function subtractCents(
   first: number,
   second: number
 ): number {
+  if (!Number.isSafeInteger(second)) throw new Error("INVALID_CENTS");
   return addCents(first, -second);
 }
 

@@ -1,12 +1,11 @@
 ﻿export type NotificationLanguage = "zh" | "en" | "ms";
 
-export type NotificationType =
-  | "payment_due"
-  | "receipt_due"
-  | "payment_overdue"
-  | "receipt_overdue"
-  | "settlement_reminder"
-  | "system";
+export const NOTIFICATION_TYPES = [
+  "payment_due", "receipt_due", "payment_overdue", "receipt_overdue",
+  "settlement_reminder", "system",
+] as const;
+
+export type NotificationType = typeof NOTIFICATION_TYPES[number];
 
 export type UserNotification = {
   id: string;

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 
 import {
+  parseAmountToCents,
   isValidTransactionDate,
   type AccountTransaction,
 } from "@/lib/transactions/config";
@@ -82,26 +83,9 @@ function validateRange(
 }
 
 function toCents(value: unknown): number {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-    throw new Error("INVALID_REPORT_AMOUNT");
-  }
-
-  const amount = Number(value);
-  const cents = Math.round(amount * 100);
-
-  if (
-    !Number.isFinite(amount) ||
-    amount < 0 ||
-    !Number.isSafeInteger(cents) ||
-    Math.abs(amount * 100 - cents) > 0.001
-  ) {
-    throw new Error("INVALID_REPORT_AMOUNT");
-  }
-
+  const cents = typeof value === "number" || typeof value === "string"
+    ? parseAmountToCents(String(value)) : null;
+  if (cents === null) throw new Error("INVALID_REPORT_AMOUNT");
   return cents;
 }
 
@@ -224,7 +208,7 @@ export async function getFinancialReport(
   const { data: settlements, error: settlementError } =
     await supabase
       .from("daily_settlements")
-      .select("settlement_date,status")
+      .select("book_id,settlement_date,status")
       .eq("book_id", bookId)
       .gte("settlement_date", startDate)
       .lte("settlement_date", endDate);
@@ -233,18 +217,14 @@ export async function getFinancialReport(
     throw new Error("REPORT_SETTLEMENTS_LOAD_FAILED");
   }
 
-  for (const row of settlements ?? []) {
-    const day = daily.get(row.settlement_date);
-
-    if (
-      day &&
-      (
-        row.status === "settled" ||
-        row.status === "reopened"
-      )
-    ) {
-      day.status = row.status;
+  if (!Array.isArray(settlements)) throw new Error("INVALID_REPORT_SETTLEMENTS");
+  for (const row of settlements) {
+    const day = daily.get(row?.settlement_date);
+    if (!day || row.book_id !== bookId || day.status !== "unsettled" ||
+        (row.status !== "settled" && row.status !== "reopened")) {
+      throw new Error("INVALID_REPORT_SETTLEMENTS");
     }
+    day.status = row.status;
   }
 
   let offset = 0;
@@ -265,20 +245,22 @@ export async function getFinancialReport(
       throw new Error("REPORT_TRANSACTIONS_LOAD_FAILED");
     }
 
-    const rows = (data ?? []) as AccountTransaction[];
+    if (!Array.isArray(data) || data.length > PAGE_SIZE) throw new Error("INVALID_REPORT_PAGE");
+    const rows = data as AccountTransaction[];
 
     for (const row of rows) {
       if (
+        !row || !row.id || typeof row.id !== "string" ||
         row.book_id !== bookId ||
-        row.is_deleted ||
+        row.is_deleted !== false ||
         seen.has(row.id)
       ) {
-        continue;
+        throw new Error("INVALID_REPORT_ROW");
       }
 
       const day = daily.get(row.transaction_date);
 
-      if (!day) continue;
+      if (!day) throw new Error("INVALID_REPORT_DATE");
 
       seen.add(row.id);
 

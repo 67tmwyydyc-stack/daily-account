@@ -35,7 +35,11 @@ type ForecastResult = Awaited<
   ReturnType<typeof loadCashFlowForecast>
 >;
 
-export default function CashFlowForecastClient({
+export default function CashFlowForecastClient(props: Parameters<typeof BookView>[0]) {
+  return <BookView key={props.bookId} {...props} />;
+}
+
+function BookView({
   bookId,
   language,
 }: {
@@ -86,8 +90,9 @@ export default function CashFlowForecastClient({
     window.addEventListener("offline", update);
     document.addEventListener("visibilitychange", update);
 
+    const counter = generation;
     return () => {
-      generation.current++;
+      counter.current++;
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
       document.removeEventListener("visibilitychange", update);

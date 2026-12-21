@@ -1,3 +1,5 @@
+import { isValidFundAccountName, isValidFundAccountType, isValidFundAccountScope } from "../fund-accounts/config";
+import { isValidTransactionDate } from "../transactions/config";
 import { requireCompleteRecords } from "./complete-records";
 import "server-only";
 
@@ -33,19 +35,24 @@ export async function readMobileFundAccounts(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
+  const seen = new Set<string>();
   const items = data.map((row) => {
     if (
-      !isMobileUuid(row.id) ||
+      !row || !isMobileUuid(row.id) || seen.has(row.id.toLowerCase()) ||
       row.book_id !== bookId ||
-      typeof row.name !== "string" ||
-      typeof row.account_type !== "string" ||
-      typeof row.account_scope !== "string" ||
+      typeof row.name !== "string" || !isValidFundAccountName(row.name) ||
+      !isValidFundAccountType(row.account_type) ||
+      !isValidFundAccountScope(row.account_scope) ||
+      (row.account_scope === "permanent" ? row.active_date !== null :
+        typeof row.active_date !== "string" || !isValidTransactionDate(row.active_date)) ||
+      row.sort_order < 0 ||
       typeof row.is_archived !== "boolean" ||
       !Number.isSafeInteger(row.sort_order)
     ) {
       throw new Error("MOBILE_UNAVAILABLE");
     }
 
+    seen.add(row.id.toLowerCase());
     return {
       id: row.id,
       name: row.name,

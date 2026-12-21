@@ -1,3 +1,4 @@
+import { requireClaimTimestamp } from "./api-timestamp";
 import {
   validateBudgetBookId,
 } from "@/lib/monthly-budgets/validation";
@@ -19,7 +20,7 @@ export function prepareClaimPaymentReversal(
   if (
     reason.length < 1 ||
     reason.length > 2000 ||
-    !Number.isFinite(Date.parse(input.expectedUpdatedAt))
+    reason.includes("\0")
   ) {
     throw new Error("INVALID_PAYMENT_REVERSAL");
   }
@@ -30,6 +31,6 @@ export function prepareClaimPaymentReversal(
     p_payment_id: validateBudgetBookId(input.paymentId),
     p_request_id: validateBudgetBookId(input.requestId),
     p_reason: reason,
-    p_expected_updated_at: input.expectedUpdatedAt,
+    p_expected_updated_at: requireClaimTimestamp(input.expectedUpdatedAt),
   };
 }

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
+  icons: { apple: "/icons/icon-192.png" },
   appleWebApp: {
     capable: true,
     title: "Daily Account",
@@ -35,6 +36,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#174D3B",
 };
 

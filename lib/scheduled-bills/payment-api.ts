@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { BILL_PAYMENT_ENABLED } from "./payment-feature";
 import { parseBillPaymentCents } from "@/lib/scheduled-bills/payment-validation";
 import { createClient } from "@/lib/supabase/client";
@@ -46,6 +47,7 @@ export async function getBillPayments(
 
   const pageSize = 100;
   const maxRecords = 10000;
+  const transactions = new Set<string>();
   const seen = new Set<string>();
 
   for (let offset = 0; ; offset += pageSize) {
@@ -64,24 +66,35 @@ export async function getBillPayments(
       throw new Error("BILL_PAYMENTS_LOAD_FAILED");
     }
 
-    const rows = (data ?? []) as ScheduledBillPayment[];
+    if (!Array.isArray(data) || data.length > pageSize) {
+      throw new Error("INVALID_PAYMENT_HISTORY");
+    }
+    const rows = data as ScheduledBillPayment[];
 
     for (const row of rows) {
       if (
+        !row ||
+        typeof row.id !== "string" ||
+        typeof row.transaction_id !== "string" ||
+        typeof row.fund_account_id !== "string" ||
         !UUID.test(row.id) ||
         !UUID.test(row.transaction_id) ||
         !UUID.test(row.fund_account_id) ||
         row.book_id !== bookId ||
         row.bill_id !== billId ||
-        seen.has(row.id) ||
+        seen.has(row.id.toLowerCase()) ||
+        transactions.has(row.transaction_id.toLowerCase()) ||
+        !isFinancialTimestamp(row.created_at) ||
+        (typeof row.amount !== "string" && typeof row.amount !== "number") ||
         parseBillPaymentCents(String(row.amount)) === null ||
         !isValidTransactionDate(row.payment_date)
       ) {
         throw new Error("INVALID_PAYMENT_HISTORY");
       }
 
-      seen.add(row.id);
-      result.push(row);
+      seen.add(row.id.toLowerCase());
+      transactions.add(row.transaction_id.toLowerCase());
+      result.push({ ...row, amount: Number(row.amount) });
     }
 
     if (result.length > maxRecords) {
@@ -101,7 +114,7 @@ export async function recordBillPayment(
     throw new Error("BILL_PAYMENT_DISABLED");
   }
 
-  if (!Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
+  if (!isFinancialTimestamp(input.expectedUpdatedAt)) {
     throw new Error("INVALID_PAYMENT_VERSION");
   }
 
@@ -112,7 +125,7 @@ export async function recordBillPayment(
     input.requestId,
   ];
 
-  if (ids.some((id) => !UUID.test(id))) {
+  if (ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
     throw new Error("INVALID_PAYMENT");
   }
 

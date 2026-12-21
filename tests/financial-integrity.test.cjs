@@ -39,6 +39,13 @@ test("invalid money rejected", () => {
 });
 
 test("unsafe integer rejected", () => {
+  for (const invalid of [null, false, [1], {}]) {
+    assert.throws(() => toCents(invalid));
+    assert.throws(() => subtractCents(30, invalid));
+  }
+  assert.throws(() => subtractCents(30, "1"));
+  assert.equal(subtractCents(30, 29), 1);
+  assert.throws(() => subtractCents(Number.MIN_SAFE_INTEGER, 1));
   assert.throws(() => addCents(Number.MAX_SAFE_INTEGER, 1));
 });
 

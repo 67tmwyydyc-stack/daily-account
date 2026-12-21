@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type {
   StaffClaim,
   ClaimApprovalStatus,
@@ -34,7 +35,7 @@ const ledgerStatuses: readonly ClaimLedgerStatus[] = [
 function readText(value: unknown, max: number): string {
   if (
     typeof value !== "string" ||
-    value.trim().length === 0 ||
+    value.includes("\0") || value.trim().length === 0 ||
     value.length > max
   ) {
     throw new Error("INVALID_CLAIM_TEXT");
@@ -70,7 +71,7 @@ function readCents(value: unknown): number {
 function readTimestamp(value: unknown): string {
   const result = readText(value, 80);
 
-  if (!Number.isFinite(Date.parse(result))) {
+  if (!isFinancialTimestamp(result)) {
     throw new Error("INVALID_CLAIM_TIMESTAMP");
   }
 

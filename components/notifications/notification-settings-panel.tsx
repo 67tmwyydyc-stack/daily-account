@@ -29,6 +29,7 @@ export default function NotificationSettingsPanel({
   const [saved, setSaved] = useState(false);
   const [revision, setRevision] = useState(0);
 
+  const owner = useRef("");
   const running = useRef(false);
 
   useEffect(() => {
@@ -36,7 +37,10 @@ export default function NotificationSettingsPanel({
 
     getNotificationSettings()
       .then((data) => {
-        if (active) setSettings(data);
+        if (active) {
+          owner.current = data.owner;
+          setSettings(data.settings);
+        }
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -70,7 +74,7 @@ export default function NotificationSettingsPanel({
       const result = await saveNotificationSettings({
         ...settings,
         push_enabled: false,
-      });
+      }, owner.current);
 
       setSettings(result);
       setSaved(true);
@@ -85,7 +89,7 @@ export default function NotificationSettingsPanel({
   if (!settings) {
     return (
       <div className="rounded-xl border p-4">
-        <p>{failed ? t.failed : t.loading}</p>
+        <p role={failed ? "alert" : "status"}>{failed ? t.failed : t.loading}</p>
 
         {failed && (
           <button
@@ -94,7 +98,7 @@ export default function NotificationSettingsPanel({
               setFailed(false);
               setRevision((n) => n + 1);
             }}
-            className="mt-3 text-emerald-700"
+            className="mobile-touch-target mt-3 text-emerald-700"
           >
             {t.retry}
           </button>

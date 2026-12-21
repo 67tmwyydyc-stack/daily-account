@@ -60,3 +60,24 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 767px) {
+  .mobile-content :is(input, textarea, select, button, a):focus {
+    scroll-margin-block: 4rem calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-content :focus-visible {
+    outline: 2px solid #176449;
+    outline-offset: 3px;
+  }
+
+  .mobile-content [role="dialog"] {
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-content:has(input:focus, textarea:focus, select:focus) .mobile-bottom-nav {
+    display: none;
+  }
+}

@@ -27,7 +27,7 @@ export default function MobileBottomNavigation({
   language: keyof typeof mobileTranslations;
   bookRole?: "owner" | "manager" | "staff";
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname().replace(/\/+$/, "") || "/";
 
   if (!MOBILE_FEATURES.bottomNavigation) {
     return null;
@@ -58,7 +58,7 @@ export default function MobileBottomNavigation({
       href: "/account-books",
       icon: BookOpen,
       active:
-        pathname.startsWith("/account-books") &&
+        (pathname === "/account-books" || pathname.startsWith("/account-books/")) &&
         !pathname.endsWith("/history") &&
         !pathname.endsWith("/reports"),
     },
@@ -85,7 +85,7 @@ export default function MobileBottomNavigation({
   return (
     <nav
       aria-label={t.navigation}
-      className="mobile-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-[#DDE5DB] bg-white md:hidden"
+      className="mobile-bottom-nav mobile-safe-horizontal mobile-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-[#DDE5DB] bg-white md:hidden"
     >
       <div className={
         items.length === 4
@@ -102,7 +102,7 @@ export default function MobileBottomNavigation({
               prefetch={false}
               aria-current={item.active ? "page" : undefined}
               className={
-                "mobile-touch-target flex flex-col items-center justify-center gap-1 py-3 text-xs " +
+                "mobile-touch-target flex flex-col items-center justify-center gap-1 px-1 py-3 text-center text-xs " +
                 (item.active
                   ? "font-bold text-[#174D3B]"
                   : "text-gray-500")

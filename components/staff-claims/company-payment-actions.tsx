@@ -8,7 +8,7 @@ import { STAFF_CLAIM_FEATURES } from "@/lib/staff-claims/config";
 import { useClaimAction } from "@/lib/staff-claims/use-claim-action";
 import { paymentWorkspaceText } from "@/lib/staff-claims/payment-workspace-text";
 import {
-  prepareClaimPayment,
+  prepareClaimPayment, previewClaimPayment,
   CLAIM_PAYMENT_METHODS,
   type ClaimPaymentMethod,
 } from "@/lib/staff-claims/payment-validation";
@@ -39,6 +39,7 @@ export default function CompanyPaymentActions({
   const [confirmed, setConfirmed] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
+  const preview = previewClaimPayment(amount, outstanding);
   const requestId = useRef("");
 
   if (
@@ -52,7 +53,7 @@ export default function CompanyPaymentActions({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (action.pending || action.error || !confirmed) return;
+    if (action.pending || action.error || preview.error || !confirmed) return;
 
     if (!requestId.current) {
       requestId.current = crypto.randomUUID();
@@ -116,17 +117,25 @@ export default function CompanyPaymentActions({
         <label className="block text-sm">
           {t.amount}
           <input className={field} required inputMode="decimal"
-            maxLength={12} value={amount}
+            maxLength={12} value={amount} autoComplete="off" enterKeyHint="next"
+            aria-invalid={Boolean(preview.error)}
             onChange={e => {
+              setInvalid(false);
               setAmount(e.target.value);
               setConfirmed(false);
             }} />
         </label>
 
+        <p role="status" aria-live="polite"
+          className={preview.error ? "text-sm text-red-700" : "text-sm font-medium text-emerald-800"}>
+          {preview.error ? t[preview.error] : preview.remainingCents === 0
+            ? t.settled : t.remaining + " RM " + (preview.remainingCents / 100).toFixed(2)}
+        </p>
+
         <label className="block text-sm">
           {t.date}
           <input className={field} required type="date"
-            max={getMalaysiaToday()} value={date}
+            min="1900-01-01" max={getMalaysiaToday()} value={date}
             onChange={e => {
               setDate(e.target.value);
               setConfirmed(false);
@@ -168,13 +177,13 @@ export default function CompanyPaymentActions({
 
         <p className="text-xs text-slate-600">{t.notice}</p>
 
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={confirmed}
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" disabled={Boolean(preview.error)} checked={confirmed}
             onChange={e => setConfirmed(e.target.checked)} />
           {t.confirm}
         </label>
 
-        <button type="submit" disabled={!confirmed || action.pending}
+        <button type="submit" disabled={!confirmed || Boolean(preview.error) || action.pending}
           className="min-h-11 w-full rounded-xl bg-emerald-700 text-white disabled:opacity-40">
           {action.pending ? t.pending : t.confirm}
         </button>
@@ -187,7 +196,11 @@ export default function CompanyPaymentActions({
       )}
 
       <button type="button" disabled={action.pending}
-        onClick={action.error ? onChanged : () => setOpen(false)}
+        onClick={action.error ? onChanged : () => {
+          setConfirmed(false);
+          setInvalid(false);
+          setOpen(false);
+        }}
         className="min-h-11 rounded-lg border bg-white px-4">
         {action.error ? t.refresh : t.cancel}
       </button>

@@ -13,6 +13,11 @@ export async function readMutationBody(
     throw new Error("INVALID_REQUEST");
   }
 
+  const length = request.headers.get("content-length");
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > 16384)) {
+    throw new Error("INVALID_REQUEST");
+  }
+
   const reader = request.body?.getReader();
 
   if (!reader) {
@@ -43,7 +48,7 @@ export async function readMutationBody(
 
   try {
     const body = JSON.parse(
-      Buffer.concat(chunks).toString("utf8")
+      new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks))
     );
 
     if (
@@ -89,7 +94,7 @@ export function requireText(
 ): string {
   if (
     typeof value !== "string" ||
-    Array.from(value).length > maximum
+    value.includes("\0") || Array.from(value).length > maximum
   ) {
     throw new Error("INVALID_REQUEST");
   }

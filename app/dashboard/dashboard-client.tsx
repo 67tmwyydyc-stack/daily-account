@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ClaimDashboardEntries from "@/components/staff-claims/claim-dashboard-entries";
 
@@ -71,6 +73,8 @@ export default function DashboardClient({
   profileError,
 }: DashboardClientProps) {
   const { language } = useLanguage();
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
 
   const t = dashboardTranslations[language];
   const ft = featureTranslations[language];
@@ -408,7 +412,12 @@ export default function DashboardClient({
               className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
             >
 
-              {t.profileError}
+              <p>{t.profileError}</p>
+              <button type="button" disabled={retrying} aria-busy={retrying}
+                onClick={() => startRetry(() => router.refresh())}
+                className="mobile-touch-target mt-2 rounded-lg border border-current px-4 font-semibold disabled:opacity-60">
+                {retrying ? t.retrying : t.retryProfile}
+              </button>
 
             </div>
 
@@ -428,6 +437,7 @@ export default function DashboardClient({
                 >
 
                   <Icon
+                    aria-hidden="true"
                     size={23}
                     className="text-[#51856A]"
                   />

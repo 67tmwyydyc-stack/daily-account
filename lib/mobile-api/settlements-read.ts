@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import "server-only";
 
 import { requireMobileFinanceAccess } from "./finance-access";
@@ -53,6 +54,8 @@ export async function readMobileSettlement(
 
   if (
     !isMobileUuid(data.id) ||
+    !isFinancialTimestamp(data.updated_at) ||
+    (data.settled_at !== null && !isFinancialTimestamp(data.settled_at)) ||
     data.book_id !== bookId ||
     data.settlement_date !== date ||
     (

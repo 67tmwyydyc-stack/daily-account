@@ -34,6 +34,7 @@ export function hasPlatformAdminPermission(
   permission: PlatformAdminPermission
 ): boolean {
   if (
+    typeof role !== "string" ||
     !Object.prototype.hasOwnProperty.call(
       permissions, role
     )

@@ -1,3 +1,4 @@
+import { validateBudgetBookId, validateBudgetMonth } from "./validation";
 import type {
   MonthlyBudgetSnapshot,
   MonthlyCategoryExpense,
@@ -14,6 +15,8 @@ export function normalizeBudgetSnapshot(
   bookId: string,
   month: string
 ): MonthlyBudgetSnapshot {
+  validateBudgetBookId(bookId);
+  validateBudgetMonth(month);
   if (!value || typeof value !== "object") {
     throw new Error("INVALID_BUDGET_SNAPSHOT");
   }
@@ -74,6 +77,7 @@ export function normalizeBudgetSnapshot(
 
       if (
         typeof expense.category !== "string" ||
+        expense.category !== expense.category.trim() ||
         categories.has(expense.category) ||
         (typeof expense.amount !== "number" &&
          typeof expense.amount !== "string")

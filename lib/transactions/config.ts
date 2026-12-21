@@ -108,7 +108,7 @@ export function getMalaysiaDate(
 export function isValidTransactionDate(
   value: string
 ): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
 
@@ -124,6 +124,7 @@ export function isValidTransactionDate(
 export function parseAmountToCents(
   value: string
 ): number | null {
+  if (typeof value !== "string") return null;
   const clean = value.trim();
 
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(clean)) {
@@ -161,6 +162,7 @@ export function isValidTransactionAmount(
 export function isValidTransactionTitle(
   title: string
 ): boolean {
+  if (typeof title !== "string" || title.includes("\0")) return false;
   const length = Array.from(title.trim()).length;
 
   return length <= MAX_TITLE_LENGTH;
@@ -169,6 +171,7 @@ export function isValidTransactionTitle(
 export function isValidTransactionCategory(
   category: string
 ): boolean {
+  if (typeof category !== "string" || category.includes("\0")) return false;
   const length = Array.from(category.trim()).length;
 
   return length >= 1 && length <= MAX_CATEGORY_LENGTH;
@@ -177,7 +180,7 @@ export function isValidTransactionCategory(
 export function isValidTransactionNotes(
   notes: string
 ): boolean {
-  return Array.from(notes).length <= MAX_NOTES_LENGTH;
+  return typeof notes === "string" && !notes.includes("\0") && Array.from(notes).length <= MAX_NOTES_LENGTH;
 }
 
 export function getTransactionCategories(
@@ -211,6 +214,9 @@ export function calculateTransactionTotals(
       continue;
     }
 
+    if (typeof transaction.amount !== "number" && typeof transaction.amount !== "string") {
+      throw new Error("INVALID_TRANSACTION_AMOUNT");
+    }
     const cents = parseAmountToCents(
       String(transaction.amount)
     );

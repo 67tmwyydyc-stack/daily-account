@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   useEffect,
   useState,
@@ -225,12 +227,12 @@ export default function BookAccessGuard({
         </button>
       )}
 
-      <a
+      <Link prefetch={false}
         href="/account-books"
         className="mt-4 block text-sm font-semibold text-[#174D3B]"
       >
         {t.back}
-      </a>
+      </Link>
     </section>
   );
 }

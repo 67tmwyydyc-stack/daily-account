@@ -184,6 +184,7 @@ export default function ClaimWorkspace({ mode, userId }: Props) {
 
           {mode === "company" && (
             <CompanyPaymentActions
+              key={JSON.stringify([userId, claim.companyId, claim.id, claim.updatedAt])}
               claim={claim}
               userId={userId}
               role={available.find(c => c.id === claim.companyId)?.role ?? "employee"}

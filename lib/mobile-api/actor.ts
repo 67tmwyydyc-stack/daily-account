@@ -10,6 +10,9 @@ import {
 export async function getMobileActor(
   request: Request
 ) {
+  if (new URL(request.url).protocol !== "https:") {
+    throw new Error("MOBILE_UNAUTHORIZED");
+  }
   const token = readMobileBearer(
     request.headers.get("authorization")
   );
@@ -24,7 +27,7 @@ export async function getMobileActor(
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-  if (!url || !key) {
+  if (!url || !key || !url.startsWith("https://")) {
     throw new Error("MOBILE_UNAVAILABLE");
   }
 

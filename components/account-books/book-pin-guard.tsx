@@ -62,7 +62,7 @@ export default function BookPinGuard({
 
   useEffect(() => {
     let disposed = false;
-    let effectGeneration = requestGeneration.current;
+    const effectGeneration = requestGeneration.current;
     let latestRequest = 0;
 
     async function check() {

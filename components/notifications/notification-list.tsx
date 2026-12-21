@@ -1,5 +1,6 @@
 "use client";
 
+import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -32,6 +33,7 @@ export default function NotificationList({
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const account = useRef<string | null>(null);
   const running = useRef(false);
 
   function refresh() {
@@ -82,6 +84,19 @@ export default function NotificationList({
       else void load();
     }
 
+    const { data: listener } = createClient().auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      const next = session?.user.id ?? null;
+      if (event === "INITIAL_SESSION") account.current = next;
+      if (event === "SIGNED_IN" && next === account.current) return;
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
+        account.current = next;
+        hide();
+        setPage(0);
+        if (event === "SIGNED_IN") setRevision(n => n + 1);
+      }
+    });
+
     void load();
 
     const timer = window.setInterval(load, 30000);
@@ -93,6 +108,7 @@ export default function NotificationList({
 
     return () => {
       active = false;
+      listener.subscription.unsubscribe();
       window.clearInterval(timer);
       window.removeEventListener("focus", load);
       window.removeEventListener("online", load);

@@ -5,8 +5,10 @@ import {
   type AccountTransaction,
 } from "@/lib/transactions/config";
 
-import type {
-  DailySettlement,
+import { isFinancialTimestamp } from "../finance/timestamp";
+import {
+  normalizeSettlement,
+  type DailySettlement,
 } from "@/lib/settlements/api";
 
 export type TransactionHistoryAction =
@@ -93,6 +95,19 @@ function getPageRange(page: number) {
   };
 }
 
+function historyRows<T extends { id: string; book_id: string }>(
+  data: unknown, bookId: string
+): T[] {
+  if (!Array.isArray(data) || data.length > PAGE_SIZE + 1) throw new Error("INVALID_HISTORY_PAGE");
+  const ids = new Set<string>();
+  for (const row of data) {
+    if (!row || row.book_id !== bookId || ids.has(row.id)) throw new Error("INVALID_HISTORY_SCOPE");
+    validateId(row.id);
+    ids.add(row.id);
+  }
+  return data;
+}
+
 function createHistoryPage<T>(
   records: T[],
   page: number
@@ -141,7 +156,12 @@ export async function getSettlementHistory(
   }
 
   return createHistoryPage(
-    (data ?? []) as DailySettlement[],
+    historyRows<DailySettlement>(data, bookId).map(row => {
+      if (row.settlement_date < startDate || row.settlement_date > endDate) {
+        throw new Error("INVALID_HISTORY_DATE_RANGE");
+      }
+      return normalizeSettlement(row);
+    }),
     page
   );
 }
@@ -187,7 +207,20 @@ export async function getTransactionEditHistory(
   }
 
   return createHistoryPage(
-    (data ?? []) as TransactionHistoryRecord[],
+    historyRows<TransactionHistoryRecord>(data, bookId).map(row => {
+      validateId(row.transaction_id);
+      if (
+        (transactionId !== undefined && row.transaction_id !== transactionId) ||
+        !isFinancialTimestamp(row.changed_at) ||
+        !["created","updated","deleted","restored"].includes(row.action)
+      ) throw new Error("INVALID_TRANSACTION_HISTORY");
+      for (const item of [row.old_data, row.new_data]) {
+        if (item !== null && (item.book_id !== bookId || item.id !== row.transaction_id)) {
+          throw new Error("INVALID_HISTORY_SCOPE");
+        }
+      }
+      return row;
+    }),
     page
   );
 }
@@ -233,7 +266,23 @@ export async function getSettlementEditHistory(
   }
 
   return createHistoryPage(
-    (data ?? []) as SettlementHistoryRecord[],
+    historyRows<SettlementHistoryRecord>(data, bookId).map(row => {
+      validateId(row.settlement_id);
+      validateDate(row.settlement_date);
+      if (
+        (date !== undefined && date !== row.settlement_date) ||
+        !isFinancialTimestamp(row.changed_at) ||
+        !["settled","reopened","resettled"].includes(row.action)
+      ) throw new Error("INVALID_SETTLEMENT_HISTORY");
+      function checked(value: DailySettlement) {
+        const item = normalizeSettlement(value);
+        if (item.book_id !== bookId || item.id !== row.settlement_id ||
+            item.settlement_date !== row.settlement_date) throw new Error("INVALID_HISTORY_SCOPE");
+        return item;
+      }
+      return { ...row, old_data: row.old_data === null ? null : checked(row.old_data),
+        new_data: checked(row.new_data) };
+    }),
     page
   );
 }

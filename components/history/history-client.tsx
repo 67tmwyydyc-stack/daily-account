@@ -200,7 +200,11 @@ type Props = {
   bookName: string;
 };
 
-export default function HistoryClient({
+export default function HistoryClient(props: Parameters<typeof BookView>[0]) {
+  return <BookView key={props.bookId} {...props} />;
+}
+
+function BookView({
   bookId,
   bookName,
 }: Props) {
@@ -304,8 +308,9 @@ export default function HistoryClient({
 
     void load();
 
+    const counter = requestId;
     return () => {
-      requestId.current++;
+      counter.current++;
       operation.current = false;
     };
   }, [

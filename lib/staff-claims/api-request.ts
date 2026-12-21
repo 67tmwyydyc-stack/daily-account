@@ -62,9 +62,11 @@ export async function readClaimJson(
     offset += chunk.byteLength;
   }
 
-  return JSON.parse(
-    new TextDecoder("utf-8", {
-      fatal: true,
-    }).decode(bytes)
-  );
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new SyntaxError("INVALID_JSON");
+  }
+  return JSON.parse(text);
 }

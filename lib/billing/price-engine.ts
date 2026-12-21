@@ -22,6 +22,7 @@ export function getBillingPrice(
   cycle: BillingCycle
 ) {
   if (
+    typeof plan !== "string" ||
     !Object.prototype.hasOwnProperty.call(
       BILLING_PLANS,
       plan

@@ -1,7 +1,9 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import { createClient } from "@/lib/supabase/client";
 
 import {
   TRANSACTION_TYPES,
+  parseAmountToCents,
   isValidTransactionAmount,
   isValidTransactionTitle,
   isValidTransactionCategory,
@@ -77,6 +79,31 @@ function validateTransactionInput(
   }
 }
 
+function checkedTransaction(
+  row: AccountTransaction, bookId: string, expected: UpdateTransactionInput, id?: string
+): AccountTransaction {
+  if (!row || row.book_id !== bookId || (id !== undefined && row.id !== id) ||
+      row.is_deleted !== (expected.is_deleted ?? false) ||
+      !isFinancialTimestamp(row.created_at) || !isFinancialTimestamp(row.updated_at) ||
+      typeof row.title !== "string" || typeof row.category !== "string" ||
+      typeof row.notes !== "string" || typeof row.transaction_date !== "string" ||
+      !TRANSACTION_TYPES.includes(row.transaction_type)) {
+    throw new Error("INVALID_TRANSACTION_RESPONSE");
+  }
+  validateId(row.id);
+  validateId(row.created_by);
+  if (row.fund_account_id !== null) validateId(row.fund_account_id);
+  const cents = typeof row.amount === "number" || typeof row.amount === "string"
+    ? parseAmountToCents(String(row.amount)) : null;
+  if (cents === null) throw new Error("INVALID_TRANSACTION_AMOUNT");
+  const result = { ...row, amount: cents / 100 };
+  validateTransactionInput(result);
+  for (const [key, value] of Object.entries(expected)) {
+    if (result[key as keyof AccountTransaction] !== value) throw new Error("INVALID_TRANSACTION_RESPONSE");
+  }
+  return result;
+}
+
 function getTransactionError(
   message: string | undefined,
   fallback: string
@@ -135,33 +162,14 @@ export async function getTransactions(
       throw new Error("TRANSACTIONS_LOAD_FAILED");
     }
 
-    const rows =
-      (data ?? []) as AccountTransaction[];
-
-    for (const row of rows) {
-      validateId(row.id);
-      validateId(row.created_by);
-
-      if (
-        row.book_id !== bookId ||
-        row.transaction_date !== date ||
-        row.is_deleted !== false ||
-        !isValidTransactionAmount(Number(row.amount)) ||
-        !TRANSACTION_TYPES.includes(row.transaction_type)
-      ) {
-        throw new Error("INVALID_TRANSACTION_RESPONSE");
-      }
-
-      if (seenIds.has(row.id)) {
-        throw new Error("DUPLICATE_TRANSACTION_RESPONSE");
-      }
-
-      seenIds.add(row.id);
-
-      transactions.push({
-        ...row,
-        amount: Number(row.amount),
-      });
+    if (!Array.isArray(data) || data.length > pageSize) throw new Error("INVALID_TRANSACTION_RESPONSE");
+    const rows = data;
+    for (const item of rows) {
+      const row = checkedTransaction(item, bookId, { transaction_date: date });
+      const canonicalId = row.id.toLowerCase();
+      if (seenIds.has(canonicalId)) throw new Error("DUPLICATE_TRANSACTION_RESPONSE");
+      seenIds.add(canonicalId);
+      transactions.push(row);
     }
 
     if (rows.length < pageSize) {
@@ -174,49 +182,144 @@ export async function getTransactions(
   return transactions;
 }
 
-export async function createTransaction(
-  input: CreateTransactionInput
-): Promise<AccountTransaction> {
-  validateId(input.book_id);
-  validateTransactionInput(input);
+export async function recoverTransactionRequest(
+  bookId: string,
+  requestId: string
+): Promise<string | null> {
+  validateId(bookId);
+  validateId(requestId);
 
   const supabase = createClient();
+  const { data: auth, error: authError } =
+    await supabase.auth.getUser();
 
-  const { data, error } = await supabase
-    .from("account_transactions")
-    .insert({
-      book_id: input.book_id,
-      fund_account_id:
-        input.fund_account_id ?? null,
-      transaction_type: input.transaction_type,
-      amount: input.amount,
-      title: input.title.trim(),
-      category: input.category.trim(),
-      notes: input.notes.trim(),
-      transaction_date: input.transaction_date,
-    })
-    .select(TRANSACTION_COLUMNS)
-    .single();
-
-  if (error || !data) {
-    throw new Error(
-      getTransactionError(
-        error?.message,
-        "TRANSACTION_CREATE_FAILED"
-      )
-    );
+  if (authError || !auth.user) {
+    throw new Error("AUTH_REQUIRED");
   }
 
-  return data as AccountTransaction;
+  const actorId = auth.user.id;
+  const { data, error } = await supabase.rpc(
+    "mobile_get_transaction_request",
+    {
+      p_book_id: bookId,
+      p_request_id: requestId,
+    }
+  );
+
+  if (
+    error || !data ||
+    data.bookId !== bookId ||
+    data.requestId !== requestId
+  ) {
+    throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+  }
+
+  const { data: latest, error: latestError } =
+    await supabase.auth.getUser();
+
+  if (latestError || latest.user?.id !== actorId) {
+    throw new Error("AUTH_REQUIRED");
+  }
+
+  if (data.status === "unconfirmed") return null;
+
+  if (data.status !== "committed") {
+    throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+  }
+
+  validateId(data.transactionId);
+  return data.transactionId;
+}
+export async function createTransaction(
+  input: CreateTransactionInput,
+  requestId: string = crypto.randomUUID(),
+  expectedActorId?: string
+): Promise<AccountTransaction> {
+  validateId(input.book_id);
+  validateId(requestId);
+  validateTransactionInput(input);
+
+  if (Array.from(input.notes).length > 1000) {
+    throw new Error("TRANSACTION_NOTES_TOO_LONG");
+  }
+
+  const supabase = createClient();
+  const { data: auth, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !auth.user) {
+    throw new Error("AUTH_REQUIRED");
+  }
+
+  const actorId = auth.user.id;
+
+  if (expectedActorId && actorId !== expectedActorId) {
+    throw new Error("AUTH_REQUIRED");
+  }
+  validateId(actorId);
+
+  const { data: transactionId, error } =
+    await supabase.rpc("mobile_create_transaction", {
+      p_book_id: input.book_id,
+      p_request_id: requestId,
+      p_fund_account_id: input.fund_account_id ?? null,
+      p_transaction_type: input.transaction_type,
+      p_amount: input.amount,
+      p_title: input.title.trim(),
+      p_category: input.category.trim(),
+      p_notes: input.notes.trim(),
+      p_date: input.transaction_date,
+    });
+
+  if (error || typeof transactionId !== "string") {
+    throw new Error(getTransactionError(
+      error?.message,
+      "TRANSACTION_CREATE_UNCONFIRMED"
+    ));
+  }
+
+  validateId(transactionId);
+
+  const { data, error: readError } = await supabase
+    .from("account_transactions")
+    .select(TRANSACTION_COLUMNS)
+    .eq("id", transactionId)
+    .eq("book_id", input.book_id)
+    .eq("created_by", actorId)
+    .eq("is_deleted", false)
+    .single();
+
+  if (readError || !data || data.created_by !== actorId) {
+    throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+  }
+
+  const { data: latest, error: latestError } =
+    await supabase.auth.getUser();
+
+  if (latestError || latest.user?.id !== actorId) {
+    throw new Error("TRANSACTION_CREATE_UNCONFIRMED");
+  }
+
+  return checkedTransaction(data, input.book_id, {
+    fund_account_id: input.fund_account_id ?? null,
+    amount: input.amount,
+    transaction_type: input.transaction_type,
+    transaction_date: input.transaction_date,
+    title: input.title.trim(),
+    category: input.category.trim(),
+    notes: input.notes.trim(),
+  }, transactionId);
 }
 
 export async function updateTransaction(
   bookId: string,
   transactionId: string,
-  input: UpdateTransactionInput
+  input: UpdateTransactionInput,
+  expectedUpdatedAt: string
 ): Promise<AccountTransaction> {
   validateId(bookId);
   validateId(transactionId);
+  if (!isFinancialTimestamp(expectedUpdatedAt)) throw new Error("INVALID_TRANSACTION_VERSION");
   validateTransactionInput(input);
 
   const changes: UpdateTransactionInput = {};
@@ -270,6 +373,7 @@ export async function updateTransaction(
     .from("account_transactions")
     .update(changes)
     .eq("id", transactionId)
+    .eq("updated_at", expectedUpdatedAt)
     .eq("book_id", bookId)
     .eq("is_deleted", false)
     .select(TRANSACTION_COLUMNS)
@@ -284,7 +388,7 @@ export async function updateTransaction(
     );
   }
 
-  return data as AccountTransaction;
+  return checkedTransaction(data, bookId, changes, transactionId);
 }
 
 export async function deleteTransaction(
@@ -295,6 +399,8 @@ export async function deleteTransaction(
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (
+    typeof bookId !== "string" ||
+    typeof transactionId !== "string" ||
     !uuidPattern.test(bookId) ||
     !uuidPattern.test(transactionId)
   ) {

@@ -1,3 +1,5 @@
+import { isMobileUuid } from "./token";
+import { parseAmountToCents } from "../transactions/config";
 import "server-only";
 
 import { requireMobileFinanceAccess } from "./finance-access";
@@ -64,12 +66,13 @@ export async function createMobileTransfer(
   if (
     error ||
     !data ||
-    typeof data.id !== "string" ||
+    !isMobileUuid(data.id) ||
     data.book_id !== bookId ||
     data.from_account_id !== from ||
     data.to_account_id !== to ||
     data.transfer_date !== date ||
-    Number(data.amount) !== cents / 100 ||
+    (typeof data.amount !== "string" && typeof data.amount !== "number") ||
+    parseAmountToCents(String(data.amount)) !== cents ||
     data.is_deleted !== false
   ) {
     throw new Error("MUTATION_UNCONFIRMED");

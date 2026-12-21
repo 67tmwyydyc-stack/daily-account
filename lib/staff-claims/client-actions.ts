@@ -1,3 +1,5 @@
+import { requireClaimUuid } from "./api-validation";
+
 const CLAIM_ACTIONS = [
   "create",
   "update",
@@ -53,5 +55,17 @@ export async function executeClaimAction(
     result.success !== true
   ) {
     throw new Error("CLAIM_ACTION_UNCONFIRMED");
+  }
+
+  if (action === "payment") {
+    if (!("duplicate" in result) || typeof result.duplicate !== "boolean" ||
+        !("paymentId" in result)) {
+      throw new Error("CLAIM_ACTION_UNCONFIRMED");
+    }
+    try {
+      requireClaimUuid(result.paymentId);
+    } catch {
+      throw new Error("CLAIM_ACTION_UNCONFIRMED");
+    }
   }
 }

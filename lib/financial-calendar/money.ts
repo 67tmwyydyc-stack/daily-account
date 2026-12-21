@@ -1,6 +1,9 @@
 ﻿export function toFinancialCents(
   value: number | string
 ): number {
+  if (typeof value !== "string" && typeof value !== "number") {
+    throw new Error("INVALID_FINANCIAL_AMOUNT");
+  }
   const raw = String(value).trim();
 
   if (!/^-?\d{1,12}(\.\d{1,2})?$/.test(raw)) {

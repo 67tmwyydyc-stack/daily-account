@@ -108,6 +108,7 @@ export default function CreateFundTransfer({
     useRef<HTMLDialogElement>(null);
 
   const operation = useRef(false);
+  const transferRequestId = useRef<string | null>(null);
 
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
@@ -158,14 +159,15 @@ export default function CreateFundTransfer({
     Boolean(toAccount) &&
     fromId !== toId &&
     cents !== null &&
-    notes.length <= 2000;
+    Array.from(notes).length <= 1000;
 
   const inputClass =
     "h-12 w-full rounded-xl border border-[#DDE5DB] bg-white px-4 text-sm outline-none focus:border-[#51856A]";
 
   function openDialog() {
-    if (locked || operation.current) return;
+    if (locked || operation.current || uncertain) return;
 
+    transferRequestId.current = null;
     setFromId("");
     setToId("");
     setAmount("");
@@ -208,6 +210,8 @@ export default function CreateFundTransfer({
     onBusyChange?.(true);
 
     try {
+      transferRequestId.current ??= crypto.randomUUID();
+
       const transfer =
         await createFundAccountTransfer({
           book_id: bookId,
@@ -216,7 +220,9 @@ export default function CreateFundTransfer({
           amount: cents / 100,
           transfer_date: formDate,
           notes: notes.trim(),
-        });
+        }, transferRequestId.current);
+
+      transferRequestId.current = null;
 
       dialogRef.current?.close();
 
@@ -236,7 +242,7 @@ export default function CreateFundTransfer({
       <div className="space-y-2">
         <button
           type="button"
-          disabled={locked}
+          disabled={locked || uncertain}
           onClick={openDialog}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#CBD8CC] bg-white px-4 py-3 text-sm font-semibold text-[#174D3B] hover:bg-[#EDF2EB] disabled:opacity-40"
         >
@@ -418,7 +424,7 @@ export default function CreateFundTransfer({
               <textarea
                 id="transfer-notes"
                 rows={3}
-                maxLength={2000}
+                maxLength={1000}
                 value={notes}
                 onChange={(event) =>
                   setNotes(event.target.value)

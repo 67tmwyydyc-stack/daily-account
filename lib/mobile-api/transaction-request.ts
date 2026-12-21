@@ -36,7 +36,9 @@ export async function readMobileTransactionRequest(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
-  await requireMobileBookAccess(request, bookId);
+  const latest = await requireMobileBookAccess(request, bookId);
+  if (latest.userId !== actor.userId || latest.sessionId !== actor.sessionId ||
+      latest.role !== actor.role) throw new Error("BOOK_ACCESS_DENIED");
 
   if (data.status === "unconfirmed") {
     return {

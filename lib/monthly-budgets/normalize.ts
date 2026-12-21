@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type { MonthlyBudget } from "./types";
 import { MAX_MONTHLY_BUDGET_CENTS } from "./config";
 import { toFinancialCents } from "@/lib/financial-calendar/money";
@@ -25,7 +26,7 @@ export function normalizeMonthlyBudget(
     (row.budget_scope !== "total" && row.budget_scope !== "category") ||
     typeof row.category !== "string" ||
     typeof row.updated_at !== "string" ||
-    !Number.isFinite(Date.parse(row.updated_at)) ||
+    !isFinancialTimestamp(row.updated_at) ||
     (typeof row.amount !== "string" &&
      typeof row.amount !== "number")
   ) {

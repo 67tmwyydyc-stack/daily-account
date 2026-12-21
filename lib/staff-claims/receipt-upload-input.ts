@@ -8,14 +8,10 @@ import {
   validateAttachmentContent,
 } from "@/lib/attachments/server-validation";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+import { requireClaimTimestamp } from "./api-timestamp";
+import { CLAIM_RECEIPT_POLICY } from "./receipt-policy";
 
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "application/pdf",
-]);
+const ALLOWED_TYPES = new Set<string>(CLAIM_RECEIPT_POLICY.allowedMimeTypes);
 
 export async function prepareClaimReceiptUpload(
   form: FormData
@@ -49,6 +45,7 @@ export async function prepareClaimReceiptUpload(
   const name = file.name.trim();
 
   if (
+    name === "." || name === ".." ||
     Array.from(name).length < 1 ||
     Array.from(name).length > 200 ||
     /[\u0000-\u001F\u007F/\\]/.test(name)
@@ -63,20 +60,12 @@ export async function prepareClaimReceiptUpload(
   if (
     !Number.isSafeInteger(file.size) ||
     file.size <= 0 ||
-    file.size > MAX_BYTES
+    file.size > CLAIM_RECEIPT_POLICY.maxFileBytes
   ) {
     throw new Error("INVALID_ATTACHMENT_SIZE");
   }
 
-  const timestamp = form.get("expectedUpdatedAt");
-
-  if (
-    typeof timestamp !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ||
-    !Number.isFinite(Date.parse(timestamp))
-  ) {
-    throw new Error("INVALID_TIMESTAMP");
-  }
+  const timestamp = requireClaimTimestamp(form.get("expectedUpdatedAt"));
 
   const companyId =
     requireClaimUuid(form.get("companyId"));

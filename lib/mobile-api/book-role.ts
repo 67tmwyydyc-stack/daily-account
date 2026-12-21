@@ -34,7 +34,7 @@ export async function requireMobileBookRole(
     throw new Error("MOBILE_UNAVAILABLE");
   }
 
-  if (!book) {
+  if (!book || book.id !== bookId.toLowerCase()) {
     throw new Error("BOOK_ACCESS_DENIED");
   }
 

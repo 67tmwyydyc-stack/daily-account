@@ -72,11 +72,16 @@ export default function FinancialCalendarClient({
     };
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-
+  const scope = JSON.stringify([bookId, month, revision, available]);
+  const [previousScope, setPreviousScope] = useState(scope);
+  if (scope !== previousScope) {
+    setPreviousScope(scope);
     setData(null);
     setFailed(false);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
 
     if (!available) return;
 

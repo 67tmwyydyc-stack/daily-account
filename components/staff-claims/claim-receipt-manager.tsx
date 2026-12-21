@@ -47,15 +47,23 @@ function ReceiptPanel({
   const { language } = useLanguage();
   const t = claimReceiptTranslations[language];
 
-  const [items, setItems] = useState<ClaimReceiptItem[]>([]);
+  const [snapshot, setSnapshot] = useState<{
+    version: string;
+    items: ClaimReceiptItem[] | null;
+  } | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [invalid, setInvalid] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [selection, setSelection] = useState<{ version: string; file: File } | null>(null);
   const [revision, setRevision] = useState(0);
+  const version = JSON.stringify([expectedUpdatedAt, approvalStatus, employeeId, revision]);
+  const current = snapshot?.version === version ? snapshot : null;
+  const items = current?.items ?? [];
+  const loaded = !!current?.items;
+  const loading = expanded && !current && !unconfirmed;
+  const failed = current?.items === null || unconfirmed;
+  const file = selection?.version === version ? selection.file : null;
 
   const locked = useRef(false);
   const attachmentId = useRef("");
@@ -68,13 +76,9 @@ function ReceiptPanel({
     ["draft", "information_required"].includes(approvalStatus);
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || unconfirmed) return;
 
     const controller = new AbortController();
-
-    setLoading(true);
-    setLoaded(false);
-    setItems([]);
 
     loadClaimReceipts(
       { companyId, claimId },
@@ -83,22 +87,16 @@ function ReceiptPanel({
       .then(result => {
         if (controller.signal.aborted) return;
 
-        setItems(result);
-        setLoaded(true);
+        setSnapshot({ version, items: result });
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setItems([]);
-          setLoaded(false);
-          setFailed(true);
+          setSnapshot({ version, items: null });
         }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [expanded, companyId, claimId, revision, expectedUpdatedAt]);
+  }, [expanded, companyId, claimId, version, unconfirmed]);
 
   async function mutate(action: () => Promise<void>) {
     if (locked.current || failed || !loaded || !canEdit) return;
@@ -108,9 +106,9 @@ function ReceiptPanel({
 
     try {
       await action();
-      setLoaded(false);
+      setSnapshot(null);
 
-      setFile(null);
+      setSelection(null);
       attachmentId.current = "";
 
       if (inputRef.current) {
@@ -120,7 +118,10 @@ function ReceiptPanel({
       setRevision(value => value + 1);
       onChanged();
     } catch {
-      setFailed(true);
+      // Reloading metadata alone cannot confirm whether a write succeeded.
+      setSnapshot(null);
+      setSelection(null);
+      setUnconfirmed(true);
     } finally {
       locked.current = false;
       setPending(false);
@@ -158,7 +159,15 @@ function ReceiptPanel({
         type="button"
         className="min-h-11 w-full text-left font-semibold"
         disabled={pending}
-        onClick={() => setExpanded(value => !value)}
+        onClick={() => {
+          if (expanded) {
+            setSelection(null);
+            attachmentId.current = "";
+            setInvalid(false);
+            setSnapshot(null);
+          }
+          setExpanded(value => !value);
+        }}
       >
         {expanded ? "-" : "+"} {t.title}
       </button>
@@ -223,7 +232,8 @@ function ReceiptPanel({
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 disabled={pending || failed || loading}
                 onChange={event => {
-                  setFile(event.target.files?.[0] ?? null);
+                  const selected = event.target.files?.[0];
+                  setSelection(selected ? { version, file: selected } : null);
                   attachmentId.current = "";
                   setInvalid(false);
                 }}
@@ -261,7 +271,7 @@ function ReceiptPanel({
 
           {failed && (
             <div role="alert" className="space-y-2 text-red-700">
-              <p>{t.uploadFailed}</p>
+              <p>{unconfirmed ? t.changeUnconfirmed : t.loadFailed}</p>
 
               <button
                 type="button"

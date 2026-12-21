@@ -71,7 +71,14 @@ export function buildCashFlowForecast(input: {
   let overdueIncomeCents = 0;
   let overdueExpenseCents = 0;
 
+  const ids = new Set<string>();
   for (const event of events) {
+    if (!event.bookId || event.bookId !== events[0].bookId || !event.id || ids.has(event.id) ||
+        (event.type !== "income" && event.type !== "expense") ||
+        !["pending", "partially_paid", "paid", "cancelled"].includes(event.status)) {
+      throw new Error("INVALID_FORECAST_EVENT");
+    }
+    ids.add(event.id);
     parseFinancialDate(event.dueDate);
 
     const remaining = getOutstandingCents(event);

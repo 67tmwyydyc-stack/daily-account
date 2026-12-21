@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import {
   requireClaimObject,
   requireClaimUuid,
@@ -51,7 +52,7 @@ export function normalizeClaimCompanyList(
         row.role !== "employee"
       ) ||
       typeof row.created_at !== "string" ||
-      !Number.isFinite(Date.parse(row.created_at))
+      !isFinancialTimestamp(row.created_at)
     ) {
       throw new Error("INVALID_COMPANY_RECORD");
     }

@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type {
   ClaimCompanyRole,
   ClaimMembershipStatus,
@@ -28,7 +29,7 @@ export function canViewClaim(
 
   const submitted =
     typeof claim.submittedAt === "string" &&
-    Number.isFinite(Date.parse(claim.submittedAt));
+    isFinancialTimestamp(claim.submittedAt);
 
   if (actor.userId === claim.employeeId) {
     return (

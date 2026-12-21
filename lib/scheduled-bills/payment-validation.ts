@@ -1,7 +1,7 @@
 ﻿export function parseBillPaymentCents(
   value: string
 ): number | null {
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{1,9}(\.\d{1,2})?$/.test(value)) {
     return null;
   }
 

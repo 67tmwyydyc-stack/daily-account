@@ -1,3 +1,5 @@
+import { requireClaimTimestamp } from "./api-timestamp";
+import { MAX_STAFF_CLAIM_CENTS } from "./config";
 import {
   validateBudgetBookId,
 } from "@/lib/monthly-budgets/validation";
@@ -54,7 +56,7 @@ export function prepareClaimPayment(
   if (
     !Number.isSafeInteger(amountCents) ||
     amountCents <= 0 ||
-    amountCents > 99999999999
+    amountCents > MAX_STAFF_CLAIM_CENTS
   ) {
     throw new Error("INVALID_PAYMENT_AMOUNT");
   }
@@ -83,7 +85,7 @@ export function prepareClaimPayment(
   if (
     reference.length > 150 ||
     notes.length > 2000 ||
-    !Number.isFinite(Date.parse(input.expectedUpdatedAt))
+    reference.includes("\0") || notes.includes("\0")
   ) {
     throw new Error("INVALID_PAYMENT_DETAILS");
   }
@@ -97,6 +99,17 @@ export function prepareClaimPayment(
     p_payment_method: input.method,
     p_reference: reference || null,
     p_notes: notes || null,
-    p_expected_updated_at: input.expectedUpdatedAt,
+    p_expected_updated_at: requireClaimTimestamp(input.expectedUpdatedAt),
   };
+}
+
+export function previewClaimPayment(amount: string, outstandingCents: number) {
+  if (!Number.isSafeInteger(outstandingCents) || outstandingCents < 1 ||
+      outstandingCents > MAX_STAFF_CLAIM_CENTS || !/^\d{1,9}(\.\d{1,2})?$/.test(amount)) {
+    return { error: "format" } as const;
+  }
+  const cents = toFinancialCents(amount);
+  if (cents <= 0) return { error: "format" } as const;
+  if (cents > outstandingCents) return { error: "exceeds" } as const;
+  return { error: null, remainingCents: outstandingCents - cents } as const;
 }

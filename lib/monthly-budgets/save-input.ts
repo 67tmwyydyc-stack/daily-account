@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type { BudgetScope } from "./types";
 
 import {
@@ -33,7 +34,7 @@ export function prepareBudgetSave(
     input.expectedUpdatedAt !== null &&
     (
       typeof input.expectedUpdatedAt !== "string" ||
-      !Number.isFinite(Date.parse(input.expectedUpdatedAt))
+      !isFinancialTimestamp(input.expectedUpdatedAt)
     )
   ) {
     throw new Error("INVALID_BUDGET_VERSION");

@@ -23,6 +23,7 @@ export function createFinanceReadRoute(reader: Reader) {
     const dates = params.getAll("date");
 
     if (
+      params.size !== 2 ||
       ids.length !== 1 ||
       dates.length !== 1 ||
       !isMobileUuid(ids[0])

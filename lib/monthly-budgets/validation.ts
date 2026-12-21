@@ -3,14 +3,14 @@ import { parseAmountToCents, isValidTransactionCategory } from "@/lib/transactio
 import type { BudgetScope } from "./types";
 
 export function validateBudgetBookId(value: string): string {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
     throw new Error("INVALID_BOOK_ID");
   }
   return value.toLowerCase();
 }
 
 export function validateBudgetMonth(value: string): string {
-  if (!/^\d{4}-\d{2}-01$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-01$/.test(value)) {
     throw new Error("INVALID_BUDGET_MONTH");
   }
 
@@ -38,7 +38,7 @@ export function validateBudgetCategory(
   }
 
   if (
-    scope !== "category" ||
+    scope !== "category" || typeof category !== "string" ||
     !isValidTransactionCategory(category)
   ) {
     throw new Error("INVALID_BUDGET_CATEGORY");
@@ -48,6 +48,7 @@ export function validateBudgetCategory(
 }
 
 export function parseBudgetAmount(value: string): number {
+  if (typeof value !== "string") throw new Error("INVALID_BUDGET_AMOUNT");
   const cents = parseAmountToCents(value);
 
   if (cents === null) {

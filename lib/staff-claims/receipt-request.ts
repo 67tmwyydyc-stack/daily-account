@@ -21,6 +21,7 @@ export async function readClaimReceiptForm(
     request.headers.get("content-length");
 
   if (length !== null) {
+    if (!/^\d+$/.test(length)) throw new Error("REQUEST_TOO_LARGE");
     const size = Number(length);
 
     if (

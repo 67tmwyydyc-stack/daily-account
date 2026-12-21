@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import {
   validateBudgetBookId,
 } from "@/lib/monthly-budgets/validation";
@@ -51,16 +52,14 @@ export function prepareClaimReviewBatch(
     const reason = item.reason.trim();
 
     if (
-      reason.length > 2000 ||
+      reason.includes("\0") || reason.length > 2000 ||
       (item.approvedCents === 0 && !reason)
     ) {
       throw new Error("INVALID_REVIEW_REASON");
     }
 
     if (
-      !Number.isFinite(
-        Date.parse(item.expectedUpdatedAt)
-      )
+      !isFinancialTimestamp(item.expectedUpdatedAt)
     ) {
       throw new Error("INVALID_REVIEW_VERSION");
     }

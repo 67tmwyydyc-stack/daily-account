@@ -1,3 +1,5 @@
+import { normalizeBill, requireBillId, validateBillFields } from "./normalize";
+import { isValidTransactionAmount } from "../transactions/config";
 ﻿import { createClient } from "@/lib/supabase/client";
 
 import type {
@@ -10,6 +12,10 @@ export async function createBillWithOptions(
   mode: "once" | "template",
   requestId: string
 ): Promise<ScheduledBill> {
+  requireBillId(requestId);
+  if (mode !== "once" && mode !== "template") throw new Error("INVALID_BILL_MODE");
+  validateBillFields(input);
+  if (!isValidTransactionAmount(input.amount)) throw new Error("INVALID_BILL_TOTALS");
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc(
@@ -31,5 +37,5 @@ export async function createBillWithOptions(
     throw new Error("BILL_CREATE_FAILED");
   }
 
-  return data as ScheduledBill;
+  return normalizeBill(data, input.book_id, input.bill_type);
 }

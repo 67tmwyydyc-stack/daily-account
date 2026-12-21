@@ -42,6 +42,7 @@ export function normalizePlatformSecuritySummary(
   };
 
   if (
+    !Number.isSafeInteger(result.open + result.investigating) ||
     result.critical + result.high >
     result.open + result.investigating
   ) {

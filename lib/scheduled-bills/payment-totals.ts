@@ -7,12 +7,17 @@ import {
 export function getBillPaymentTotals(
   bill: ScheduledBill
 ) {
+  if (
+    (typeof bill.amount !== "string" && typeof bill.amount !== "number") ||
+    (typeof bill.paid_amount !== "string" && typeof bill.paid_amount !== "number")
+  ) throw new Error("INVALID_BILL_TOTALS");
+
   const total = parseAmountToCents(
     String(bill.amount)
   );
 
   const paid =
-    Number(bill.paid_amount) === 0
+    /^0{1,9}(\.0{1,2})?$/.test(String(bill.paid_amount))
       ? 0
       : parseAmountToCents(
           String(bill.paid_amount)

@@ -1,3 +1,4 @@
+import { notificationUuid, validDeviceName } from "./device-validation";
 ﻿import {
   preparePushSubscription,
 } from "./push-client";
@@ -23,7 +24,7 @@ export async function registerCurrentPushDevice(
 
   const name = deviceName.trim();
 
-  if (!name || name.length > 100) {
+  if (!validDeviceName(deviceName)) {
     throw new Error("INVALID_DEVICE_NAME");
   }
 
@@ -55,7 +56,7 @@ export async function registerCurrentPushDevice(
   const result = await response.json();
 
   if (
-    typeof result.deviceId !== "string" ||
+    !notificationUuid(result?.deviceId) ||
     result.active !== false
   ) {
     throw new Error("INVALID_DEVICE_RESPONSE");

@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import {
   CLAIM_RECEIPT_POLICY,
   type ClaimReceiptMimeType,
@@ -43,9 +44,16 @@ export function normalizeClaimReceiptList(
     throw new Error("RECEIPT_SCOPE_MISMATCH");
   }
 
+  return normalizeReceiptItems(result.items, "database");
+}
+
+export function normalizeReceiptItems(
+  items: unknown[],
+  source: "database" | "client"
+): ClaimReceiptItem[] {
   const seen = new Set<string>();
 
-  return result.items.map(item => {
+  return items.map(item => {
     if (
       !item ||
       typeof item !== "object" ||
@@ -54,7 +62,14 @@ export function normalizeClaimReceiptList(
       throw new Error("INVALID_RECEIPT_RECORD");
     }
 
-    const row = item as Record<string, unknown>;
+    const raw = item as Record<string, unknown>;
+    const row = source === "database" ? raw : {
+      id: raw.id,
+      original_name: raw.originalName,
+      mime_type: raw.mimeType,
+      size_bytes: raw.sizeBytes,
+      created_at: raw.createdAt,
+    };
     const id = requireClaimUuid(row.id);
 
     if (seen.has(id)) {
@@ -67,7 +82,8 @@ export function normalizeClaimReceiptList(
 
     if (
       typeof row.original_name !== "string" ||
-      row.original_name.length < 1 ||
+      !row.original_name.trim() ||
+      /[\u0000-\u001F\u007F/\\]/.test(row.original_name) ||
       Array.from(row.original_name).length > 200 ||
       typeof mimeType !== "string" ||
       !CLAIM_RECEIPT_POLICY.allowedMimeTypes.some(
@@ -78,7 +94,7 @@ export function normalizeClaimReceiptList(
       row.size_bytes < 1 ||
       row.size_bytes > CLAIM_RECEIPT_POLICY.maxFileBytes ||
       typeof row.created_at !== "string" ||
-      !Number.isFinite(Date.parse(row.created_at))
+      !isFinancialTimestamp(row.created_at)
     ) {
       throw new Error("INVALID_RECEIPT_RECORD");
     }

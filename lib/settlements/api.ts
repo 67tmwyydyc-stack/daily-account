@@ -1,3 +1,4 @@
+import { toCents } from "@/lib/finance/money";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -103,7 +104,26 @@ export function isValidReopenReason(
   );
 }
 
-function normalizeSettlement(
+function settlementCents(value: unknown): number {
+  if (typeof value === "number" || typeof value === "string") {
+    try {
+      return toCents(value);
+    } catch {
+      throw new Error("INVALID_SETTLEMENT_TOTALS");
+    }
+  }
+  throw new Error("INVALID_SETTLEMENT_TOTALS");
+}
+
+function settlementCount(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && /^(0|[1-9]\d*)$/.test(value)) {
+    return Number(value);
+  }
+  throw new Error("INVALID_SETTLEMENT_TOTALS");
+}
+
+export function normalizeSettlement(
   data: unknown
 ): DailySettlement {
   const row = Array.isArray(data)
@@ -135,37 +155,15 @@ function normalizeSettlement(
     throw new Error("INVALID_SETTLEMENT_RESPONSE");
   }
 
-  const totalIncome = Number(
-    settlement.total_income
-  );
-
-  const totalExpense = Number(
-    settlement.total_expense
-  );
-
-  const netIncome = Number(
-    settlement.net_income
-  );
-
-  const transactionCount = Number(
-    settlement.transaction_count
-  );
-
-  const version = Number(
-    settlement.settlement_version
-  );
+  const incomeCents = settlementCents(settlement.total_income);
+  const expenseCents = settlementCents(settlement.total_expense);
+  const netCents = settlementCents(settlement.net_income);
+  const transactionCount = settlementCount(settlement.transaction_count);
+  const version = settlementCount(settlement.settlement_version);
 
   if (
-    settlement.total_income == null ||
-    settlement.total_expense == null ||
-    settlement.net_income == null ||
-    settlement.transaction_count == null ||
-    settlement.settlement_version == null ||
-    !Number.isFinite(totalIncome) ||
-    !Number.isFinite(totalExpense) ||
-    !Number.isFinite(netIncome) ||
-    totalIncome < 0 ||
-    totalExpense < 0 ||
+    incomeCents < 0 ||
+    expenseCents < 0 ||
     !Number.isSafeInteger(transactionCount) ||
     transactionCount < 0 ||
     !Number.isSafeInteger(version) ||
@@ -174,27 +172,88 @@ function normalizeSettlement(
     throw new Error("INVALID_SETTLEMENT_TOTALS");
   }
 
-  const incomeCents = Math.round(totalIncome * 100);
-  const expenseCents = Math.round(totalExpense * 100);
-  const netCents = Math.round(netIncome * 100);
-
-  if (
-    !Number.isSafeInteger(incomeCents) ||
-    !Number.isSafeInteger(expenseCents) ||
-    !Number.isSafeInteger(netCents) ||
-    Math.abs(totalIncome * 100 - incomeCents) > 0.0001 ||
-    Math.abs(totalExpense * 100 - expenseCents) > 0.0001 ||
-    Math.abs(netIncome * 100 - netCents) > 0.0001 ||
-    incomeCents - expenseCents !== netCents
-  ) {
+  if (incomeCents - expenseCents !== netCents) {
     throw new Error("SETTLEMENT_TOTAL_MISMATCH");
+  }
+
+  const snapshot = settlement.fund_account_snapshot;
+  if (snapshot != null) {
+    if (
+      snapshot.schema_version !== 1 ||
+      snapshot.date !== settlement.settlement_date ||
+      snapshot.settlement_version !== version ||
+      !Array.isArray(snapshot.accounts) ||
+      !Array.isArray(snapshot.transfers?.records) ||
+      snapshot.transfers.count !== snapshot.transfers.records.length ||
+      settlementCents(snapshot.total_income) !== incomeCents ||
+      settlementCents(snapshot.total_expense) !== expenseCents ||
+      settlementCents(snapshot.net_income) !== netCents ||
+      snapshot.transaction_count !== transactionCount
+    ) throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
+
+    const seen = new Set<string | null>();
+    let income = 0, expense = 0, count = 0, incoming = 0, outgoing = 0;
+    for (const row of snapshot.accounts) {
+      if (row.account_id !== null) validateBookId(row.account_id);
+      const credit = settlementCents(row.total_income);
+      const debit = settlementCents(row.total_expense);
+      const received = settlementCents(row.transfer_in);
+      const sent = settlementCents(row.transfer_out);
+      if (
+        seen.has(row.account_id) || credit < 0 || debit < 0 || received < 0 || sent < 0 ||
+        !Number.isSafeInteger(row.transaction_count) || row.transaction_count < 0 ||
+        credit - debit !== settlementCents(row.net_income) ||
+        credit - debit + received - sent !== settlementCents(row.net_cash_flow)
+      ) throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
+      seen.add(row.account_id);
+      income += credit;
+      expense += debit;
+      count += row.transaction_count;
+      incoming += received;
+      outgoing += sent;
+    }
+    const flows = new Map(snapshot.accounts.map(row => [
+      row.account_id, { received: 0, sent: 0, count: 0 }
+    ]));
+    const transfers = new Set<string>();
+    let moved = 0;
+    for (const item of snapshot.transfers.records) {
+      validateBookId(item.id);
+      const amount = settlementCents(item.amount);
+      if (
+        transfers.has(item.id) || item.book_id !== settlement.book_id ||
+        item.transfer_date !== snapshot.date || item.is_deleted !== false ||
+        item.from_account_id === item.to_account_id || amount <= 0 ||
+        !seen.has(item.from_account_id) || !seen.has(item.to_account_id)
+      ) throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
+      const from = flows.get(item.from_account_id);
+      const to = flows.get(item.to_account_id);
+      if (!from || !to) throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
+      from.sent += amount;
+      from.count++;
+      to.received += amount;
+      to.count++;
+      transfers.add(item.id);
+      moved += amount;
+    }
+    for (const row of snapshot.accounts) {
+      const flow = flows.get(row.account_id);
+      if (!flow || flow.received !== settlementCents(row.transfer_in) ||
+          flow.sent !== settlementCents(row.transfer_out) || flow.count !== row.transfer_count) {
+        throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
+      }
+    }
+    if (
+      income !== incomeCents || expense !== expenseCents || count !== transactionCount ||
+      incoming !== moved || outgoing !== moved || moved !== settlementCents(snapshot.transfers.total_amount)
+    ) throw new Error("INVALID_SETTLEMENT_SNAPSHOT");
   }
 
   return {
     ...settlement,
-    total_income: totalIncome,
-    total_expense: totalExpense,
-    net_income: netIncome,
+    total_income: incomeCents / 100,
+    total_expense: expenseCents / 100,
+    net_income: netCents / 100,
     transaction_count: transactionCount,
     settlement_version: version,
   };

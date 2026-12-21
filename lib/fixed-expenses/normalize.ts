@@ -1,3 +1,4 @@
+import { isFinancialTimestamp } from "../finance/timestamp";
 import type {
   FixedExpenseItem,
   FixedExpenseFrequency,
@@ -43,7 +44,7 @@ export function normalizeFixedExpense(
     typeof row.is_active !== "boolean" ||
     typeof row.configured_active !== "boolean" ||
     typeof row.updated_at !== "string" ||
-    !Number.isFinite(Date.parse(row.updated_at)) ||
+    !isFinancialTimestamp(row.updated_at) ||
     typeof row.frequency !== "string" ||
     !["weekly", "monthly", "quarterly", "yearly"]
       .includes(row.frequency) ||
