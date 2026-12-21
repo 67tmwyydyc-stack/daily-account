@@ -117,6 +117,7 @@ function getTransactionError(
     "ACCOUNT_BOOK_ARCHIVED",
     "ACCOUNT_BOOK_NOT_FOUND",
     "BOOK_CHANGE_FORBIDDEN",
+    "TRANSACTION_VERSION_CONFLICT",
   ];
 
   if (
@@ -369,15 +370,19 @@ export async function updateTransaction(
 
   const supabase = createClient();
 
-  const { data, error } = await supabase
-    .from("account_transactions")
-    .update(changes)
-    .eq("id", transactionId)
-    .eq("updated_at", expectedUpdatedAt)
-    .eq("book_id", bookId)
-    .eq("is_deleted", false)
-    .select(TRANSACTION_COLUMNS)
-    .single();
+  if (changes.is_deleted !== undefined) {
+    throw new Error("USE_TRANSACTION_DELETE_ACTION");
+  }
+
+  const { data, error } = await supabase.rpc(
+    "web_update_transaction",
+    {
+      p_book_id: bookId,
+      p_transaction_id: transactionId,
+      p_expected_updated_at: expectedUpdatedAt,
+      p_changes: changes,
+    }
+  );
 
   if (error || !data) {
     throw new Error(
