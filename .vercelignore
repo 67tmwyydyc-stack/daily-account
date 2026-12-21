@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.bundle
+*.log
+node_modules
+.next
+coverage
+DA_BACKUP_*
+DA_STEP_*.txt

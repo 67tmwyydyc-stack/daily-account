@@ -493,6 +493,30 @@ export default function DailyAccountingClient({
     ? `daily-account:pending-create:${requestActor}:${bookId}`
     : null;
   const [pendingCreate, setPendingCreate] = useState(true);
+
+  useEffect(() => {
+    if (!pendingRequestKey) return;
+
+    function handleStorage(event: StorageEvent) {
+      if (
+        event.key !== null &&
+        event.key !== pendingRequestKey &&
+        event.key !== `daily-account:pending-create:${bookId}`
+      ) return;
+
+      setPendingCreate(true);
+
+      if (!operation.current) {
+        setReload((value) => value + 1);
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [bookId, pendingRequestKey]);
   useEffect(() => {
     let active = true;
     let authRevision = 0;
@@ -586,7 +610,18 @@ export default function DailyAccountingClient({
       }
     }
 
-    void recover();
+    if (pendingRequestKey && navigator.locks) {
+      void navigator.locks.request(
+        pendingRequestKey,
+        async () => {
+          if (active) await recover();
+        }
+      ).catch(() => {
+        if (active) setPendingCreate(true);
+      });
+    } else {
+      void recover();
+    }
 
     return () => {
       active = false;
@@ -1233,7 +1268,7 @@ export default function DailyAccountingClient({
             <p
               className={`mt-3 break-words text-2xl font-bold tabular-nums ${item.color}`}
             >
-              {unavailable
+              {settlementUnavailable || pendingCreate || !requestActor
                 ? "—"
                 : formatMoney(item.amount)}
             </p>
@@ -1254,7 +1289,7 @@ export default function DailyAccountingClient({
         transactions={transactions}
         transfers={fundTransfers}
         loading={loading}
-        loadFailed={loadFailed || totalsFailed}
+        loadFailed={loadFailed || totalsFailed || pendingCreate || !requestActor}
         disabled={
           busy ||
           transferBusy ||
@@ -1297,6 +1332,19 @@ export default function DailyAccountingClient({
             : language === "ms"
               ? "Transaksi belum disahkan. Muat semula sebelum menambah transaksi."
               : "A transaction is unconfirmed. Refresh before adding another transaction."}
+
+          <button
+            type="button"
+            disabled={busy || loading || transferBusy || attachmentBusy}
+            onClick={refresh}
+            className="mt-3 block rounded-lg border border-amber-300 bg-white px-4 py-2 font-semibold disabled:opacity-50"
+          >
+            {language === "zh"
+              ? "重新确认交易"
+              : language === "ms"
+                ? "Semak semula transaksi"
+                : "Check transaction status"}
+          </button>
         </div>
       )}
 
