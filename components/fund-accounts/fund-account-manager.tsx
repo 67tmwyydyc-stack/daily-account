@@ -28,6 +28,19 @@ import {
 
 import CreateFundAccount from "./create-fund-account";
 
+import {
+  getFundAccountRecycleBin,
+  recycleFundAccount,
+  restoreRecycledFundAccount,
+  type RecycledFundAccount,
+} from "@/lib/fund-accounts/recycle-api";
+
+import {
+  recycleTranslations,
+} from "@/lib/fund-accounts/recycle-translations";
+
+import { Trash2 } from "lucide-react";
+
 const translations = {
   en: {
     title: "Manage Fund Accounts",
@@ -143,6 +156,19 @@ export default function FundAccountManager({
 }: Props) {
   const { language } = useLanguage();
   const t = translations[language];
+  const rt = recycleTranslations[language];
+
+  const [recycleItems, setRecycleItems] =
+    useState<RecycledFundAccount[]>([]);
+
+  const [recycleReady, setRecycleReady] =
+    useState(false);
+
+  const [recycleMessage, setRecycleMessage] =
+    useState("");
+
+  const [showRecycle, setShowRecycle] =
+    useState(false);
 
   const dialogRef =
     useRef<HTMLDialogElement>(null);
@@ -174,6 +200,16 @@ export default function FundAccountManager({
   const visibleAccounts = accounts
     .filter((account) => {
       if (
+        recycleItems.some(
+          (item) => item.account_id === account.id
+        )
+      ) return false;
+
+      if (account.is_archived && !recycleReady) {
+        return false;
+      }
+      if (account.book_id !== bookId) return false;
+      if (
         account.is_archived &&
         !showArchived
       ) {
@@ -199,6 +235,76 @@ export default function FundAccountManager({
         a.id.localeCompare(b.id)
     );
 
+  async function loadRecycleBin() {
+    if (operation.current || disabled) return;
+
+    operation.current = true;
+    setBusy(true);
+    setRecycleReady(false);
+    setRecycleMessage("");
+    setRecycleItems([]);
+
+    try {
+      const items = await getFundAccountRecycleBin(bookId);
+      setRecycleItems(items);
+      setRecycleReady(true);
+    } catch {
+      setRecycleMessage(rt.failed);
+    } finally {
+      operation.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function changeRecycle(
+    accountId: string,
+    restoring: boolean
+  ) {
+    if (
+      disabled ||
+      operation.current ||
+      !recycleReady
+    ) return;
+
+    const account = accounts.find(
+      (item) =>
+        item.id === accountId &&
+        item.book_id === bookId
+    );
+
+    if (!restoring && !account) return;
+
+    if (!restoring) {
+      const confirmed = window.confirm(
+        `${rt.confirmTitle}\n\n${account?.name ?? ""}\n\n${rt.confirmMessage}\n${rt.freeRetention}`
+      );
+
+      if (!confirmed) return;
+    }
+
+    operation.current = true;
+    setBusy(true);
+    setRecycleReady(false);
+    setRecycleMessage("");
+
+    try {
+      if (restoring) {
+        await restoreRecycledFundAccount(bookId, accountId);
+      } else {
+        await recycleFundAccount(bookId, accountId);
+      }
+
+      // Reload authoritative account and recycle data.
+      window.location.reload();
+    } catch {
+      setRecycleItems([]);
+      setRecycleMessage(rt.failed);
+    } finally {
+      operation.current = false;
+      setBusy(false);
+    }
+  }
+
   function openManager() {
     if (disabled || operation.current) {
       return;
@@ -206,13 +312,15 @@ export default function FundAccountManager({
 
     setEditingId(null);
     setMessage("");
-    setShowArchived(false);
+    setShowArchived(true);
     setShowPrevious(false);
 
     const dialog = dialogRef.current;
 
     if (dialog && !dialog.open) {
       dialog.showModal();
+      setShowRecycle(false);
+      void loadRecycleBin();
     }
   }
 
@@ -473,6 +581,86 @@ export default function FundAccountManager({
             </div>
           )}
 
+          <section className="space-y-3 rounded-xl border border-[#DDE5DB] p-3">
+            <button
+              type="button"
+              disabled={busy || disabled}
+              onClick={() => setShowRecycle((value) => !value)}
+              className="flex w-full items-center justify-between gap-2 text-sm font-semibold"
+            >
+              <span className="flex items-center gap-2">
+                <Trash2 size={17} />
+                {rt.title}
+              </span>
+              {recycleReady ? recycleItems.length : "—"}
+            </button>
+
+            {recycleMessage && (
+              <p role="alert" className="text-sm text-red-600">
+                {recycleMessage}
+              </p>
+            )}
+
+            {!recycleReady && !busy && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => void loadRecycleBin()}
+                className="text-sm font-semibold underline"
+              >
+                {rt.refresh}
+              </button>
+            )}
+
+            {showRecycle && (
+              <div className="space-y-3">
+                <p className="text-xs text-[#78877D]">
+                  {rt.freeRetention} · {rt.paidRetention}
+                </p>
+
+                {busy && (
+                  <p className="text-sm">{rt.loading}</p>
+                )}
+
+                {recycleReady && recycleItems.length === 0 && (
+                  <p className="py-4 text-center text-sm text-[#78877D]">
+                    {rt.empty}
+                  </p>
+                )}
+
+                {recycleReady && recycleItems.map((item) => (
+                  <div
+                    key={item.account_id}
+                    className="flex flex-wrap items-center gap-3 rounded-lg bg-[#F7F8F3] p-3"
+                  >
+                    <Wallet size={20} />
+
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-[#78877D]">
+                        {rt.remaining}: {item.days_remaining}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={disabled || busy}
+                      onClick={() =>
+                        void changeRecycle(item.account_id, true)
+                      }
+                      className="flex items-center gap-1 rounded-lg border border-[#DDE5DB] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                    >
+                      <RotateCcw size={15} />
+                      {rt.restore}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
           <div className="space-y-3">
             {visibleAccounts.length === 0 && (
               <div className="rounded-xl border border-dashed border-[#DDE5DB] p-8 text-center text-sm text-[#78877D]">
@@ -539,11 +727,13 @@ export default function FundAccountManager({
                   <div className="mt-4 space-y-4 border-t border-[#E4E9E1] pt-4">
                     <label className="block">
                       <span className="mb-2 block text-sm font-semibold">
-                        {t.name}
+                        {t.name} <span className="text-red-600" aria-hidden="true">*</span>
                       </span>
 
                       <input
                         type="text"
+                        required
+                        aria-required={true}
                         value={name}
                         maxLength={100}
                         disabled={busy}
@@ -620,7 +810,7 @@ export default function FundAccountManager({
 
                       <button
                         type="button"
-                        disabled={disabled || busy}
+                        disabled={disabled || busy || !isValidFundAccountName(name)}
                         onClick={() =>
                           saveAccount(account)
                         }
@@ -642,7 +832,23 @@ export default function FundAccountManager({
                 )}
 
                 {editingId !== account.id && (
-                  <div className="mt-3 flex justify-end">
+                  <div className="mt-3 flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={
+                        disabled ||
+                        busy ||
+                        !recycleReady ||
+                        editingId !== null
+                      }
+                      onClick={() =>
+                        void changeRecycle(account.id, false)
+                      }
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+                    >
+                      <Trash2 size={15} />
+                      {rt.remove}
+                    </button>
                     <button
                       type="button"
                       disabled={

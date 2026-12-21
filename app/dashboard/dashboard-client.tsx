@@ -20,7 +20,6 @@ import {
   History,
   PiggyBank,
   ArrowLeftRight,
-  Clock,
   ArrowRight,
 } from "lucide-react";
 
@@ -123,7 +122,7 @@ export default function DashboardClient({
       description: t.dailyAccountingDescription,
       iconColor: "text-blue-700",
       iconBackground: "bg-blue-50",
-      href: null,
+      href: "/account-books",
     },
     {
       id: "receipts",
@@ -132,7 +131,7 @@ export default function DashboardClient({
       description: t.receiptsDescription,
       iconColor: "text-amber-700",
       iconBackground: "bg-amber-50",
-      href: null,
+      href: "/account-books",
     },
     {
       id: "financial-reports",
@@ -141,7 +140,7 @@ export default function DashboardClient({
       description: t.financialReportsDescription,
       iconColor: "text-purple-700",
       iconBackground: "bg-purple-50",
-      href: null,
+      href: "/account-books",
     },
     {
       id: "transaction-history",
@@ -287,13 +286,7 @@ export default function DashboardClient({
 
             </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-[#DDE5DB] bg-white px-3 py-2 text-xs font-medium text-[#68786F]">
 
-              <Clock size={15} />
-
-              {t.inDevelopment}
-
-            </div>
 
           </div>
 

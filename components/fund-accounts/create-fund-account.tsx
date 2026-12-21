@@ -54,7 +54,7 @@ const translations = {
     save: "Create account",
     saving: "Creating...",
     invalid: "Please enter a valid account name.",
-    duplicate: "An account with this name already exists.",
+    duplicate: "This account name already exists. Open Manage Fund Accounts to check existing or archived accounts.",
     limit: "Account limit reached.",
     settled: "This date has already been settled.",
     failed: "Unable to create account. Please refresh before trying again.",
@@ -77,7 +77,7 @@ const translations = {
     save: "确认新增",
     saving: "正在新增...",
     invalid: "请输入有效的账户名称。",
-    duplicate: "相同名称的账户已经存在。",
+    duplicate: "相同名称的账户已经存在。请进入管理资金账户，检查已有账户或恢复已停用账户。",
     limit: "已达到资金账户数量限制。",
     settled: "该日期已经结算。",
     failed: "无法新增账户，请刷新后再尝试。",
@@ -100,7 +100,7 @@ const translations = {
     save: "Cipta akaun",
     saving: "Sedang mencipta...",
     invalid: "Sila masukkan nama akaun yang sah.",
-    duplicate: "Nama akaun ini sudah wujud.",
+    duplicate: "Nama akaun ini sudah wujud. Semak akaun sedia ada atau pulihkan akaun diarkibkan melalui Urus Akaun Dana.",
     limit: "Had bilangan akaun telah dicapai.",
     settled: "Tarikh ini telah ditutup.",
     failed: "Gagal mencipta akaun. Muat semula sebelum mencuba lagi.",
@@ -432,10 +432,12 @@ export default function CreateFundAccount({
 
           <label className="block">
             <span className="mb-2 block text-sm font-semibold">
-              {t.name}
+              {t.name} <span className="text-red-600" aria-hidden="true">*</span>
             </span>
 
             <input
+              aria-required={true}
+              required
               type="text"
               value={name}
               maxLength={100}
